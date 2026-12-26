@@ -1,0 +1,175 @@
+version: v0.4
+
+project:
+  name: Exact stationary analysis of the M/G/k queue by a positive series with uniform error
+    bounds
+  authors:
+    - Adam Henriksson
+  responsible_maintainers:
+    - Adam Henriksson
+  license: CC-BY-4.0
+  description: Consider a first-come, first-served M/G/k queue with a positive Poisson arrival
+    rate, independent nonnegative service times of finite mean and offered load strictly below
+    the number of servers. The unique stationary law of the pre-arrival state is a sum of nonnegative
+    measures. The partial sum after m steps uses only the load and histories of at most m arrivals
+    from an empty system. Its missing mass tends to zero and bounds the error simultaneously
+    for every measurable event, including response-time tails after adjoining an independent
+    service time. A workload identity holds in the extended nonnegative reals. The proof also
+    gives Little’s law, convergent two-sided mean-wait bounds under a finite second moment and
+    the one-server mean formula.
+
+classification:
+  arxiv:
+    - math.PR
+    - math.OC
+  msc2020:
+    - 60K25
+    - 60J05
+    - 90B22
+
+sources:
+  - type: paper
+    title: Exact stationary analysis of the M/G/k queue by a positive series with uniform error
+      bounds
+    authors:
+      - Adam Henriksson
+    id: https://zenodo.org/records/25646905
+    location: v2, 26 December 2026, paper/MGk-Exact-Stationary-Analysis.pdf
+    relationship: formalizes
+    note: The paper directory contains the preprint and LaTeX source. The section on formal
+      verification lists the Lean declarations.
+  - type: paper
+    title: On the theory of queues with many servers
+    authors:
+      - J. Kiefer
+      - J. Wolfowitz
+    id: https://doi.org/10.1090/S0002-9947-1955-0066587-3
+    relationship: background
+    note: The ordered workload recursion and convergence problem.
+  - type: paper
+    title: Approximations for the steady-state probabilities in the M/G/c queue
+    authors:
+      - H. C. Tijms
+      - M. H. van Hoorn
+      - A. Federgruen
+    id: https://doi.org/10.2307/1426474
+    relationship: background
+    note: Regenerative approximations for steady-state probabilities.
+  - type: paper
+    title: Operator–Geometric Solutions for the M/G/k Queue and its Variants
+    authors:
+      - Lothar Breuer
+    id: https://www.kent.ac.uk/smsas/personal/lb209/files/mgc1.pdf
+    relationship: background
+    note: Prior operator-geometric approach to the stationary distribution.
+  - type: paper
+    title: Some inequalities for parallel-server queues
+    authors:
+      - S. L. Brumelle
+    id: https://doi.org/10.1287/opre.19.2.402
+    relationship: background
+    note: Relation between mean work and mean waiting time for finite moments.
+  - title: First draft
+    type: paper
+    authors:
+      - Adam Henriksson
+    id: https://zenodo.org/records/24968774
+    relationship: background
+    note: v1, 8 December 2026. The comparison follows v2.
+
+status:
+  scope: Three principal results and four facts about the concrete queue transition. The stationary
+    series includes uniqueness, convergence, the empty-state estimate, the uniform event bound,
+    a time-occupation identity, response-time bounds and both forms of Little’s law. The moment
+    identity allows infinite expectations. Novelty has not been established.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: MGkQueue.stationary_series
+      file: Solution.lean
+      comparator_config: comparator.json
+    - declaration: MGkQueue.moment_identity
+      file: Solution.lean
+      comparator_config: comparator.json
+    - declaration: MGkQueue.one_server_mean
+      file: Solution.lean
+      comparator_config: comparator.json
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - GPT-6.2 Astra
+      tool_setup: Mathematical development, programming and writing as described in the manuscript.
+    - method: agent
+      models:
+        - GPT-6
+      framework: OpenAI Codex
+      tool_setup: Lean 4, Mathlib, Lake, Comparator and Python for submission preparation and
+        local checks.
+  notes: AI tools assisted with research, programming and writing. The main AI contribution
+    to the proof came from GPT-6.2 Astra. OpenAI Codex (GPT-6) ported the Lean files, prepared
+    the comparison, checked the statements against the preprint and ran the local tests.
+
+alignment:
+  statements:
+    - source: Section 2
+      lean: MGkQueue.kw_meas
+      module: MGkQueue
+      status: proved
+      note: The update of the ordered workloads is measurable.
+    - source: Section 2
+      lean: MGkQueue.state_idle
+      module: MGkQueue
+      status: proved
+      note: Zero workloads characterize the empty state, including the job schedule.
+    - source: Section 2
+      lean: MGkQueue.schedule_valid
+      module: MGkQueue
+      status: proved
+      note: The update preserves the first-come, first-served schedule constraints.
+    - source: Section 2
+      lean: MGkQueue.schedule_meas
+      module: MGkQueue
+      status: proved
+      note: The schedule update is measurable.
+    - source: Theorems 1 and 3, Lemma 2, Section 6
+      lean: MGkQueue.stationary_series
+      module: Solution
+      status: proved
+      note: The concrete queue has a unique stationary probability. The positive series gives
+        a uniform event bound, response tails and a time-occupation identity. Little’s law holds
+        in the extended nonnegative reals. A finite second moment gives convergent bounds on
+        the mean wait.
+    - source: Theorem 3
+      lean: MGkQueue.moment_identity
+      module: Solution
+      status: proved
+      note: The mean least workload times spare capacity, plus mean workload spread, equals
+        half the second service moment on the normalized clock. The equality allows infinity.
+    - source: Section 7
+      lean: MGkQueue.one_server_mean
+      module: Solution
+      status: proved
+      note: With one server and a finite second moment the formula reduces to the Pollaczek–Khinchine
+        mean wait.
+
+fidelity:
+  divergences: The stationary law requires only a finite first moment and strict stability.
+    A finite second moment is used for the convergent mean-wait bounds and the one-server formula.
+    The series uses finite-dimensional integrals against the input law. The error bound controls
+    truncation. Numerical integration error and a universal running-time bound are outside the
+    formalization. The original formalization used Lean 4.24.0. The Lean 4.36.0 versions of
+    MGkQueue.lean and Examples.lean adapt finite sums, measurability arguments and tactics to
+    the newer Mathlib. The parameter K in the main theorem is the number of servers. Internally
+    State j has j + 1 servers. Workload clocks use mean interarrival times. The bounds on waiting
+    times use the original units.
+
+review:
+  status: unchecked
+  notes: The preprint has not undergone peer review. Local checks of the formal statements and
+    proofs are described in the README.

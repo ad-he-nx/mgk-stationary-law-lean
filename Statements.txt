@@ -1,0 +1,53 @@
+MGkQueue.kw_meas {k : ℕ} : Measurable fun x => MGkQueue.kw x.1 x.2
+'MGkQueue.kw_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+MGkQueue.state_idle {k : ℕ} (a : MGkQueue.State k) : (↑a).1 = MGkQueue.idle k ↔ a = MGkQueue.initial k
+'MGkQueue.state_idle' depends on axioms: [propext, Classical.choice, Quot.sound]
+MGkQueue.schedule_valid {k : ℕ} (a : MGkQueue.State k) (z : ℝ × ℝ) :
+  MGkQueue.Valid (MGkQueue.kw (↑a).1 z) (MGkQueue.schedule a z)
+'MGkQueue.schedule_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+MGkQueue.schedule_meas {k : ℕ} : Measurable fun p => MGkQueue.schedule p.1 p.2
+'MGkQueue.schedule_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+MGkQueue.stationary_series (K : ℕ) (hK : 0 < K) (A : MGkQueue.Data) (hs : A.rate * ∫ (s : ℝ), s ∂A.G < ↑K) :
+  have M := MGkQueue.fcfs (K - 1);
+  have D := A.input;
+  have π := M.stationary D;
+  MGkQueue.Certificate M D ∧
+    (∀ (v : MGkQueue.State (K - 1)),
+        (M.kernel D) v =
+          MeasureTheory.Measure.map (fun z => MGkQueue.nextState v (A.rate * z.1, A.rate * z.2))
+            (A.G.prod (ProbabilityTheory.expMeasure A.rate))) ∧
+      ∫ (v : MGkQueue.State (K - 1)), M.B 0 v ∂π = A.offered ∧
+        (∀ (g : MGkQueue.State (K - 1) → ENNReal),
+            Measurable g →
+              ∫⁻ (v : MGkQueue.State (K - 1)),
+                  ∫⁻ (s : ℝ), ∫⁻ (T : ℝ), ∫⁻ (t : ℝ) in Set.Icc 0 T, g (M.update v (s, t)) ∂MGkQueue.gap ∂D.G ∂π =
+                ∫⁻ (v : MGkQueue.State (K - 1)), g v ∂π) ∧
+          (∀ (ε : ENNReal),
+              0 < ε →
+                ∃ n, M.R D n < ε ∧ ∀ (H : Set (MGkQueue.State (K - 1))), (M.nu D n) H ≤ π H ∧ π H ≤ (M.nu D n) H + ε) ∧
+            (∀ (n : ℕ) (t : ℝ),
+                have H := {p | t < MGkQueue.response A p};
+                ((M.nu D n).prod A.G) H ≤ (π.prod A.G) H ∧ (π.prod A.G) H ≤ ((M.nu D n).prod A.G) H + M.R D n) ∧
+              ∫⁻ (v : MGkQueue.State (K - 1)), MGkQueue.queueLength v ∂π = ENNReal.ofReal A.rate * A.expectedWait π ∧
+                ∫⁻ (v : MGkQueue.State (K - 1)), MGkQueue.population v ∂π =
+                    ENNReal.ofReal A.rate *
+                      ∫⁻ (p : MGkQueue.State (K - 1) × ℝ), ENNReal.ofReal (MGkQueue.response A p) ∂π.prod A.G ∧
+                  ∫⁻ (p : MGkQueue.State (K - 1) × ℝ), ENNReal.ofReal (MGkQueue.response A p) ∂π.prod A.G =
+                      A.expectedWait π + ENNReal.ofReal (∫ (s : ℝ), s ∂A.G) ∧
+                    (MeasureTheory.Integrable (fun s => s ^ 2) A.G →
+                      A.expectedWait π ≠ ⊤ ∧
+                        (∀ (n : ℕ), A.lower (K - 1) n ≤ A.expectedWait π ∧ A.expectedWait π ≤ A.upper (K - 1) n) ∧
+                          Monotone (A.lower (K - 1)) ∧
+                            Antitone (A.upper (K - 1)) ∧
+                              Filter.Tendsto (A.lower (K - 1)) Filter.atTop (nhds (A.expectedWait π)) ∧
+                                Filter.Tendsto (A.upper (K - 1)) Filter.atTop (nhds (A.expectedWait π)))
+'MGkQueue.stationary_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+MGkQueue.moment_identity (K : ℕ) (hK : 0 < K) (A : MGkQueue.Data) (hs : A.offered < ↑K) :
+  have M := MGkQueue.fcfs (K - 1);
+  have π := M.stationary A.input;
+  ENNReal.ofReal (↑K - A.offered) * M.meanWait π + M.meanSpread π = A.input.halfSecond
+'MGkQueue.moment_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+MGkQueue.one_server_mean (A : MGkQueue.Data) (hs : A.offered < 1) (h₂ : MeasureTheory.Integrable (fun s => s ^ 2) A.G) :
+  A.expectedWait ((MGkQueue.fcfs 0).stationary A.input) =
+    ENNReal.ofReal ((A.rate * ∫ (s : ℝ), s ^ 2 ∂A.G) / (2 * (1 - A.offered)))
+'MGkQueue.one_server_mean' depends on axioms: [propext, Classical.choice, Quot.sound]

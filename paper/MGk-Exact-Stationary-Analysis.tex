@@ -1,0 +1,536 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage[left=27mm,right=27mm,top=26mm,bottom=26mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{xcolor,microtype,fancyhdr,titlesec,booktabs,tabularx,array,needspace}
+\usepackage[unicode,colorlinks,bookmarksopen]{hyperref}
+\definecolor{navy}{HTML}{15334B}
+\definecolor{teal}{HTML}{006961}
+\definecolor{slate}{HTML}{506678}
+\hypersetup{linkcolor=teal,urlcolor=teal,citecolor=teal,pdfauthor={Adam Henriksson},pdftitle={Exact stationary analysis of the M/G/k queue by a positive series with uniform error bounds}}
+\urlstyle{same}
+\newcommand{\running}{Exact stationary analysis of the $M/G/k$ queue}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{slate}\running}
+\fancyhead[R]{\sffamily\small\color{slate}Adam Henriksson}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}Queueing theory\quad $\cdot$\quad 26 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{first}{\fancyhead{}}
+\titleformat{\section}{\normalfont\large\sffamily\bfseries\color{navy}}{\color{teal}\thesection}{.68em}{}
+\titlespacing*{\section}{0pt}{11pt plus 3pt minus 1pt}{5pt}
+\titleformat{\subsection}{\normalfont\normalsize\sffamily\bfseries\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus .6pt minus .4pt}
+\setlength{\emergencystretch}{1.7em}
+\linespread{1.055}
+\raggedbottom
+\widowpenalty=9000\clubpenalty=9000
+\newcommand{\lead}[1]{\par\needspace{3\baselineskip}\textbf{\color{navy}#1.}\enspace}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\Doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\newcommand{\proofmap}[1]{\par\begingroup\small\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.415\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule\textbf{Result}&\textbf{Lean declaration}\\\midrule
+#1\bottomrule
+\end{tabularx}\par\endgroup}
+\newcommand{\pos}[1]{(#1)^+}
+\newcommand{\gain}{g}
+\newcommand{\ex}{\mathrm e}
+\newcommand{\scaled}{G_\lambda}
+
+\begin{document}
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\thispagestyle{first}
+{\sffamily\small\color{slate}Preprint\quad $\cdot$\quad 8 December 2026\hfill Revised 26 December 2026\par}
+\vspace{12pt}
+{\sffamily\bfseries\fontsize{19}{23}\selectfont\color{navy}Exact stationary analysis of the $M/G/k$ queue\\by a positive series with uniform error bounds\par}
+\vspace{3pt}
+{\sffamily\large\color{navy}Adam Henriksson\par}
+\vspace{7pt}
+{\small\textbf{Abstract.}
+Consider a first-come, first-served $M/G/k$ queue with independent
+service times of finite mean and load strictly below capacity.
+We express its stationary law as a sum of nonnegative measures.
+The partial sum at step $m$ depends only on the load and histories of
+at most $m$ arrivals from an empty system. Its missing mass bounds
+the error simultaneously for every measurable event. The key estimate
+bounds the error in the probability of an empty system by the difference
+between the load and the expected number of busy servers at a finite
+step. We also obtain a workload identity, Little's law and, under a
+finite second moment, convergent upper and lower bounds on the mean
+wait. The main results have been formalized in Lean~4.
+This preprint has not undergone peer review.\par}
+
+\section{Introduction}
+
+Consider a single queue feeding $k\ge1$ identical servers working at
+unit speed. Customers arrive according to a Poisson process of rate
+$\lambda>0$ and enter service in order of arrival. Service times are
+independent copies of $S$ with law $G$, independent of the arrivals.
+Assume
+\[
+ S\ge0\ \text{almost surely},\qquad \EE S<\infty,\qquad
+ a=\lambda\EE S<k.
+\]
+The offered load $a$ is the mean work arriving per unit time. We allow
+atoms, including an atom at zero. No variance assumption is needed for
+the stationary law.
+
+For a single server the Pollaczek--Khinchine formula gives the mean
+wait. For multiple servers, Kiefer and Wolfowitz \cite{r7} established
+convergence of the workload distribution. Tijms, van Hoorn and
+Federgruen \cite{r13} approximated state probabilities by a recursion
+over regenerative cycles. Gupta, Harchol-Balter, Dai and Zwart
+\cite{r6} showed how poorly two service-time moments alone can predict
+the mean wait. Sigman \cite{r12} and Connor and Kendall \cite{r4}
+developed methods for exact stationary sampling. Here we seek finite
+integrals that bound the stationary probabilities of all events at
+once.
+
+Let $X_j$ be the state just before arrival $j$. It records the
+workloads and the schedule of jobs as specified in Section~2.
+Write $\mathcal X$ for the state space, $0$ for the empty state and
+$B$ for the number of busy servers. Start from $X_0=0$ and set
+\[
+ \begin{aligned}
+ \tau&=\inf\{j\ge1:X_j=0\},&
+ Q_j(H)&=\PP_0(X_j\in H,\ \tau>j),\\
+ e_j&=\PP_0(X_j=0),& b_j&=\EE_0 B(X_j)
+ \end{aligned}
+\]
+for measurable $H\subseteq\mathcal X$. Thus $Q_0=\delta_0$.
+The measure $Q_j$ counts only histories before the first return,
+whereas $e_j$ and $b_j$ use all histories. With $z^+=\max(z,0)$ put
+\begin{equation}\label{eq:finite}
+ L_m=\max_{0\le j\le m}\pos{e_j+b_j-a},\qquad
+ \nu_m=L_m\sum_{j=0}^m Q_j,\qquad R_m=1-\nu_m(\mathcal X).
+\end{equation}
+
+\lead{Theorem 1}
+The arrival chain has a unique invariant probability $\pi$. From
+the empty state, its law converges to $\pi$ on every measurable event.
+Moreover $\nu_m\uparrow\pi$ as measures and $R_m\downarrow0$. For
+every $m\ge0$ and every measurable $H$,
+\begin{equation}\label{eq:event}
+ \nu_m(H)\le \pi(H)\le \nu_m(H)+R_m.
+\end{equation}
+
+In particular the same stopping rule $R_m<\varepsilon$ works for all
+events. The supremum of the error is exactly $R_m$, by taking
+$H=\mathcal X$. Each term in \eqref{eq:finite} uses only the load and
+integrals over at most $m$ service times and interarrival times.
+
+The coefficient $L_m$ comes from the regenerative representation of
+the stationary law. The expected occupation measure up to the first
+return is $\sum_j Q_j$. The usual regenerative formula
+\cite{r1} multiplies this measure by $p=\pi(\{0\})$, which is unknown.
+We will prove directly that $e_j\downarrow p>0$, $b_j\uparrow a$ and
+$e_j-p\le a-b_j$. Consequently $L_m$ approaches $p$ from below.
+Glynn and Zheng \cite{r5} also use regeneration to bound truncation
+errors for Markov chains on discrete state spaces. In the present
+model the expected number of busy servers supplies the finite-step
+estimate on a general state space.
+
+\section{The state and the finite histories}
+
+Measure time in units of the mean interarrival time. A service time
+$S$ and the time $A$ to the next arrival become $Y=\lambda S$ and
+$T=\lambda A$. Thus $\EE Y=a$ and $\PP(T>t)=\ex^{-t}$ for $t\ge0$.
+In each step we draw a fresh pair $(Y,T)$ with law
+$\scaled(\dd y)\ex^{-t}\dd t$ on $[0,\infty)^2$, where $\scaled$
+is the law of $Y$.
+
+\subsection*{Workloads}
+Assign each job to the server that becomes free first. The ordered
+workloads $0\le v_1\le\cdots\le v_k$ are the times until the servers
+finish all assigned work. A new customer waits $w=v_1$ in scaled
+time, or $W=w/\lambda$ in original units. The Kiefer--Wolfowitz
+recursion \cite{r7} gives the vector at the next arrival:
+\begin{equation}\label{eq:kw}
+ U=\operatorname{sort}(w+Y,v_2,\ldots,v_k),\qquad v_i'=\pos{U_i-T}.
+\end{equation}
+Ties for the least workload do not affect the ordered vector.
+For $x\ge0$ put $B_x(v)=\#\{i:v_i>x\}$. This counts the servers that
+would be busy after time $x$ if no further jobs arrived. Write $B=B_0$.
+
+\subsection*{The schedule}
+In addition to $v$ the state records pairs $(r_i,d_i)_{i\ge0}$ in
+reverse order of arrival. These are the remaining times until the
+job starts service and until it finishes. All but finitely many
+pairs are zero. Require $0\le r_i\le d_i$, $w\ge r_0\ge r_1\ge\cdots$
+and
+\[
+ \sum_{i\ge0}\bigl(\one_{\{d_i>x\}}-\one_{\{r_i>x\}}\bigr)=B_x(v)
+ \qquad(x\ge0).
+\]
+At $x=0$ this gives $N=B+Q$, where $N=\#\{i:d_i>0\}$ and
+$Q=\#\{i:r_i>0\}$ count all jobs in the system and those waiting,
+respectively. The scalar $Q$ is distinct from the measures $Q_j$.
+If $v=0$, all start times vanish and the identity at zero forces
+all finish times to vanish. The empty state is therefore unique.
+
+Insert $(w,w+Y)$ at the front when a customer arrives. Then replace
+each clock $z$ by $(z-T)^+$. The inserted pair contributes exactly the
+change in $B_x$ when $w$ is replaced by $w+Y$. Passage of time replaces
+$x$ by $x+T$ on both sides. Since $\min_i U_i\ge w$, the start-time
+inequalities persist. A job of size zero can wait and then finish
+instantaneously. Sorting and all updates are measurable for the
+$\sigma$-algebra generated by the coordinates.
+
+\subsection*{Histories and the last empty state}
+Let $P$ denote the transition kernel and $\mu_j$ the law from the
+empty start. For nonnegative measurable $h$, write $\mu h=\int h\dd\mu$.
+Iterating the transition gives
+\begin{equation}\label{eq:hist}
+ Q_jh=\int h(X_j)\prod_{i=1}^{j}\one_{\{X_i\ne0\}}
+          \prod_{i=0}^{j-1}\scaled(\dd y_i)\ex^{-t_i}\dd t_i .
+\end{equation}
+Equivalently, set $K\mu=(\mu P)|_{\mathcal X\setminus\{0\}}$.
+Then $Q_{j+1}=KQ_j$ and $\mu_{j+1}=e_{j+1}\delta_0+K\mu_j$.
+Partitioning histories by their last visit to zero gives
+\begin{equation}\label{eq:last}
+ \mu_j=\sum_{i=0}^j e_{j-i}Q_i .
+\end{equation}
+Once Theorem~1 is proved, monotone convergence gives the positive series
+\begin{equation}\label{eq:series}
+ \pi h=\nu_0h+\sum_{m\ge1}(\nu_m-\nu_{m-1})h.
+\end{equation}
+Each term integrates against a nonnegative measure. This interpretation
+also covers $\pi h=\infty$ without subtracting infinite integrals.
+
+\section{Uniform control of large workloads}
+
+Sorting preserves coordinatewise order, as is seen by counting
+coordinates below each threshold. Therefore \eqref{eq:kw} preserves
+this order for common inputs. Couple a zero vector and a vector with
+the one-step law from zero by using the same subsequent input pairs.
+After $j$ steps the vectors have the workload laws at steps $j$ and
+$j+1$ and are ordered. This is the monotone construction of Loynes
+\cite{r9}. In particular $e_j$ decreases. Only workloads are ordered
+in this argument.
+
+\subsection*{Work above a level}
+For $x\ge0$ put
+\[
+ F_x(v)=\sum_i(v_i-x)^+,\qquad f_j(x)=\mu_j F_x,\qquad
+ b_j(x)=\mu_j B_x .
+\]
+Both expectations increase with $j$. They are finite because total
+work after $j$ transitions is at most the sum of the first $j$ scaled
+service times. For $z\ge0$, direct integration gives
+$\EE\min(T,z)=1-\ex^{-z}=\PP(T<z)$. Fix a post-arrival vector $u$
+and put $z=(u_i-x)^+$. The work above $x$ in coordinate $i$ drops
+by $\min(T,z)$, and the coordinate still exceeds $x$ precisely when
+$T<z$. Summation yields
+\begin{equation}\label{eq:scalar}
+ \EE F_x((u-T)^+)+\EE B_x((u-T)^+)=F_x(u).
+\end{equation}
+The new job adds $g_x(w,Y)=(w+Y-x)^+-(w-x)^+$ to $F_x$. Therefore,
+with $w_j$ the least workload just before arrival $j$,
+\begin{equation}\label{eq:gain}
+ f_{j+1}(x)-f_j(x)+b_{j+1}(x)=\EE_0 g_x(w_j,Y).
+\end{equation}
+Both the difference and the busy-server term are nonnegative.
+At $x=0$ their sum is $a$.
+
+\subsection*{A bound uniform in the step number}
+Write $\rho=a/k<1$ and $d(r)=\EE(Y-r)^+$. For $y,r\ge0$,
+\[
+ g_{y+r}(w,Y)\le(Y-r)^++YB_y(v)/k .
+\]
+If $w\le y$ the first term suffices. If $w>y$ all $k$ coordinates
+exceed $y$ and the gain is at most $Y$. By independence the right
+side of \eqref{eq:gain} at $x=y+r$ is bounded by
+$d(r)+\rho b_j(y)$. With $D(y)=\sup_j b_j(y)$ and $b_0(y+r)=0$
+this gives
+\[
+ D(y+r)\le d(r)+\rho D(y),\qquad
+ (1-\rho)\inf_{y\ge0}D(y)\le d(r).
+\]
+Dominated convergence gives $d(r)\to0$, hence $\inf_yD(y)=0$.
+Given $\varepsilon>0$, choose $y,r$ with
+$d(r)+\rho D(y)<\varepsilon$. Then $x=y+r$ satisfies, for every $j$,
+\[
+ b_j(x)\le\varepsilon,\qquad 0\le f_{j+1}(x)-f_j(x)\le\varepsilon .
+\]
+
+\section{Busy servers and the stationary law}
+
+By \eqref{eq:gain}, $b_j=b_j(0)$ increases to some $\beta\le a$.
+For the level $x$ just chosen, sum \eqref{eq:gain} at zero and use
+$F_0\le kx+F_x$ to obtain
+\[
+ n(a-\beta)\le\sum_{j=1}^n(a-b_j)=f_n(0)
+ \le kx+f_n(x)\le kx+n\varepsilon .
+\]
+First let $n\to\infty$ and then $\varepsilon\downarrow0$. This proves
+$b_j\uparrow a$. Once the limiting probability is constructed,
+boundedness of $B$ will give
+\begin{equation}\label{eq:busy}
+ \pi B=a .
+\end{equation}
+
+\subsection*{Positive probability of an empty system}
+Let $p=\lim_j e_j$. For general arrivals even a stable two-server
+queue can fail to empty, as Whitt \cite{r14} showed. Here, conditional
+on the post-arrival vector, write $u$ for its largest coordinate.
+The next state is empty with probability $\ex^{-u}$. If $u>x$, an
+arrival gap shorter than $u-x$ leaves a coordinate above $x$, an event
+of probability $1-\ex^{x-u}$. If $u\le x$, then $\ex^{x-u}\ge1$.
+Averaging gives $1\le b_{j+1}(x)+\ex^x e_{j+1}$. Section~3 supplies
+$x$ with $b_j(x)\le1/2$ for all $j$, whence $p\ge\ex^{-x}/2>0$.
+
+\lead{Lemma 2}
+For every $j\ge0$,
+\begin{equation}\label{eq:deficit}
+ 0\le e_j-p\le a-b_j .
+\end{equation}
+\begin{proof}
+Since $B=0$ exactly at the empty state,
+$B+\one_{\{0\}}=\max(B,1)$ is increasing in the workload vector.
+Thus $b_j+e_j$ increases to $a+p$. The other inequality follows
+from $e_j\downarrow p$.
+\end{proof}
+In particular the maximum in \eqref{eq:finite} is attained at $j=m$,
+so $L_m=(e_m+b_m-a)^+\uparrow p$.
+
+\subsection*{Proof of Theorem 1}
+Put $q=\sum_{i\ge0}Q_i$. By \eqref{eq:last},
+$p\sum_{i=0}^j Q_i(\mathcal X)\le1$, so $q$ is finite.
+For bounded measurable $h$, extend the summands in \eqref{eq:last} by
+zero for $i>j$. Their absolute values are at most
+$\|h\|_\infty Q_i(\mathcal X)$. Dominated convergence yields
+$\mu_j h\to\pi h$, where
+\begin{equation}\label{eq:cycle}
+ \pi=pq=p\sum_{i\ge0}Q_i .
+\end{equation}
+Taking $h=1,\one_{\{0\}},B$ gives total mass one, $\pi(\{0\})=p$
+and \eqref{eq:busy}. Applying the limit to $Ph$ and using
+$\mu_j Ph=\mu_{j+1}h$ proves invariance.
+
+Let $\sigma$ be any invariant probability and $c=\sigma(\{0\})$.
+Iterating $\sigma=c\delta_0+K\sigma$ gives
+$\sigma\ge c\sum_{i=0}^nQ_i$ for every $n$. Thus $\eta=\sigma-cq$
+is nonnegative. By invariance of $\pi$, $(qP)(\{0\})=1$, and so
+\[
+ \int P(X,\{0\})\,\eta(\dd X)=c-c(qP)(\{0\})=0 .
+\]
+From every state a sufficiently long gap after any finite service
+empties the queue with positive probability. The integrand is strictly
+positive everywhere, hence $\eta=0$. Since $\sigma$ and $\pi$ are
+probabilities, $c=p$ and $\sigma=\pi$.
+
+Finally $L_m\uparrow p$ and $\sum_{j=0}^m Q_j\uparrow q$, so
+$\nu_m\uparrow\pi$. The remaining measure $\pi-\nu_m$ has mass
+$R_m\downarrow0$. This proves \eqref{eq:event}.\hfill$\square$
+
+\section{Bounds on the mean wait}
+
+Waiting times can be arbitrarily large, so the mass error $R_m$
+alone gives no general upper bound on the mean wait. A second nonnegative function supplies the
+missing estimate. Define the spread of the scaled workloads by
+\[
+ D_1(v)=\sum_{i=1}^{k}(v_i-w),\qquad w=v_1 .
+\]
+This vanishes exactly when all workloads coincide.
+
+\lead{Theorem 3}
+Under the assumptions of Theorem~1,
+\begin{equation}\label{eq:spread}
+ (k-a)\pi w+\pi D_1=\tfrac12\EE Y^2
+\end{equation}
+in the extended nonnegative reals. If $\EE S^2<\infty$ the mean wait
+is finite, and in original units
+\begin{equation}\label{eq:wait}
+ \frac{\nu_m w}{\lambda}\le\EE_\pi W
+ \le\frac{\lambda^2\EE S^2/2-\nu_m D_1}{\lambda(k-a)}.
+\end{equation}
+The lower bound increases and the upper bound decreases to $\EE_\pi W$.
+
+For finite moments, \eqref{eq:spread} is Brumelle's relation between
+mean work in the system and mean waiting time \cite{r2,r3}, written
+as a sum of two nonnegative terms. This form permits the use of
+lower estimates for both integrals.
+
+\begin{proof}
+Fix $x\ge0$. Since $F_0-F_x=\sum_i\min(v_i,x)$ increases in the
+workload vector, its expectation increases with the step number.
+By \eqref{eq:gain} and $b_j\to a$,
+\[
+ 0\le f_{j+1}(x)-f_j(x)\le f_{j+1}(0)-f_j(0)=a-b_{j+1}\to0 .
+\]
+Both $B_x$ and $v\mapsto\EE_Y g_x(w,Y)$ are bounded, the latter by
+$a$. Taking limits in \eqref{eq:gain} therefore gives
+$\pi B_x=\EE_{\pi,Y}g_x(w,Y)$. This uses only finite-step workload
+means. No integrability of the stationary workload has been assumed.
+
+Subtract $a\PP_\pi(w>x)$ on both sides. By independence of $Y$,
+\[
+ \EE_\pi[B_x-a\one_{\{w>x\}}]
+ =\EE_{\pi,Y}[g_x(w,Y)-Y\one_{\{w>x\}}].
+\]
+Both integrands are nonnegative. On the left $w>x$ implies $B_x=k$.
+On the right the integrand is zero for $x<w$ and equals
+$(w+Y-x)^+$ for $x\ge w$. Integrating over the levels $x\ge0$ gives,
+respectively,
+\[
+ \sum_i v_i-aw=(k-a)w+D_1(v),\qquad
+ \int_w^{w+Y}(w+Y-x)\dd x=Y^2/2.
+\]
+Tonelli's theorem proves \eqref{eq:spread} even when the common
+value is infinite. If $\EE S^2<\infty$, the right side is finite and
+$k-a>0$. By \eqref{eq:series}, $\nu_m w\uparrow\pi w$ and
+$\nu_m D_1\uparrow\pi D_1$. Substituting these lower estimates one
+at a time and using $W=w/\lambda$ proves \eqref{eq:wait} and the
+two limits.
+\end{proof}
+
+\section{Response times, time averages and Little's law}
+
+\subsection*{One bound for all thresholds}
+For any measurable $0\le h\le1$, integration against $\pi-\nu_m$
+gives $\nu_m h\le\pi h\le\nu_m h+R_m$. This applies to the indicators
+of $Q\ge n$, $N=n$, $B=k$ and $W>x$. The response time $W+S$
+also depends on a fresh service time. For any threshold $x$ in
+original units the conditional probability of exceeding it is
+\[
+ h_x(v)=\PP(W+S>x\mid v)=G((x-W(v),\infty)).
+\]
+The open endpoint excludes a possible atom at $x-W(v)$. Hence
+$\nu_m h_x\le\PP_{\pi,G}(W+S>x)\le\nu_m h_x+R_m$ simultaneously for
+all $x$. More generally \eqref{eq:event} holds on the product space
+with $\pi\otimes G$ and $\nu_m\otimes G$ in place of $\pi$ and $\nu_m$.
+
+\subsection*{Mean occupation between arrivals}
+Given a state $X$ and service $Y$, write $\Phi_t(X,Y)$ for the state
+$t$ scaled time units after that arrival with no intervening arrival.
+Take independent $X\sim\pi$, $Y\sim\scaled$ and $T\sim\operatorname{Exp}(1)$.
+For nonnegative measurable $h$, Tonelli's theorem and invariance give
+\[
+ \EE\int_0^T h(\Phi_t(X,Y))\dd t
+ =\int_0^\infty \EE h(\Phi_t(X,Y))\ex^{-t}\dd t
+ =\EE h(\Phi_T(X,Y))=\pi h .
+\]
+The density of $T$ equals its survival function, and $\EE T=1$.
+Thus the expected occupation per unit of time agrees with the
+arrival average. This is the identity of expectations underlying
+the PASTA property (Poisson arrivals see time averages) \cite{r15}.
+
+\subsection*{The number of waiting jobs}
+In a stationary state let $C_0=w$ and $C_{i+1}=r_i$ for $i\ge0$.
+At the next arrival $C'_{i+1}=(C_i-T)^+$. Applying the scalar
+identity behind \eqref{eq:scalar} conditionally and using stationarity,
+\[
+ \EE_\pi C_i=\EE_\pi C_{i+1}+\PP_\pi(C_{i+1}>0).
+\]
+Iteration and $Q=\sum_{i\ge0}\one_{\{C_{i+1}>0\}}$ give
+$\EE_\pi Q\le\EE_\pi w$ without subtracting infinite expectations.
+
+For the other direction, cap $C_i$ at $H>0$. The residual of the
+capped clock is at most $\min(C'_{i+1},H)$, and its probability
+of remaining positive is at most that of $C'_{i+1}$. Thus
+\[
+ \EE_\pi\min(C_i,H)\le
+ \EE_\pi\min(C_{i+1},H)+\PP_\pi(C_{i+1}>0).
+\]
+Sum from $i=0$ to $n-1$. The last capped expectation tends to zero
+by bounded convergence, since each schedule has only finitely many
+nonzero entries. Letting $n\to\infty$ and then $H\to\infty$ gives
+$\EE_\pi Q=\EE_\pi w$ even if both are infinite.
+Together with $N=B+Q$, \eqref{eq:busy} and $w=\lambda W$ this yields
+both forms of Little's law \cite{r8}:
+\[
+ \EE_\pi Q=\lambda\EE_\pi W,\qquad
+ \EE_\pi N=a+\lambda\EE_\pi W=\lambda\EE_{\pi,G}(W+S).
+\]
+
+\section{Two examples}
+
+For $k=1$ the spread vanishes. If $a<1$ and $\EE S^2<\infty$,
+\eqref{eq:spread} gives the Pollaczek--Khinchine mean wait
+\[
+ \EE_\pi W=\frac{\lambda\EE S^2}{2(1-a)} .
+\]
+With unit service times and $\lambda=1/2$ this equals $1/2$ in
+the original time units.
+
+Now take two servers, unit service times and $\lambda=3/2$. Here
+$a=3/2$ exceeds the capacity of one server. At the empty start,
+$L_0=(1-a)^+=0$, so $\nu_0$ carries no mass. Nonetheless
+$L_m\uparrow p>0$ by Lemma~2 and $R_m\downarrow0$ by Theorem~1.
+A vanishing initial coefficient is thus compatible with convergence.
+
+\section{Concluding remarks}
+
+The error $R_m$ measures truncation of the exact series. Numerical
+integration of \eqref{eq:hist} requires its own error analysis, since
+the dimension grows with $m$. The proof establishes convergence for
+every service law of finite mean satisfying the load condition. It gives
+no rate in $m$. The exponential gap law enters the level balance,
+the proof of a positive empty-state probability and the occupation
+identity in Section~6.
+
+\section*{Formal verification}
+
+The files use Lean~4.24.0 \cite{r11} and Mathlib \cite{r10}. The main
+theorem \code{MGkQueue.stationary\_law} takes the actual positive
+server count $k$, the arrival rate, the service law and the strict load
+condition. Internally, \code{State} takes the server count minus one.
+The coefficient \code{Model.L} uses the last-step formula after
+Lemma~2. Its equivalence to the running maximum in \eqref{eq:finite}
+is part of \code{Certificate}. The latter is a structure recording
+the conclusions, constructed by \code{Model.certificate}. Names
+below are relative to \code{MGkQueue}.
+
+\proofmap{
+Schedule and counts & \code{schedule\_valid}, \code{counts}\\
+Original time units & \code{Data.kernel\_eq}\\
+Theorem 1 and the positive series & \code{Model.certificate}\\
+Uniform workload estimate & \code{Model.tight}\\
+Busy servers and Lemma 2 & \code{Model.busy\_limit}, \code{Model.deficit}\\
+Theorem 3 & \code{Model.first\_moment}, \code{Data.mean\_wait}\\
+Response and occupation & \code{response\_bound}, \code{Model.time\_occupation}\\
+Mean response and Little's law & \code{Data.mean\_response}, \code{Data.little}\\
+Examples & \code{Examples.one\_server}, \code{Examples.md1\_wait}, \code{Examples.md2}, \code{Examples.md2\_weight}\\
+}
+
+\par\needspace{5\baselineskip}
+\begingroup\small
+\textbf{Use of AI tools.} AI tools assisted with research, programming and writing. The main AI contributions
+to the proof came from GPT-6.2 Astra. The author is responsible for the content.
+\par\endgroup
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1.8pt plus .5pt}
+\setlength{\parskip}{0pt}
+\bibitem{r1} S. Asmussen, Applied Probability and Queues, 2nd ed., Springer, New York, 2003, \Doi{10.1007/b97236}.
+\bibitem{r2} S. L. Brumelle, On the relation between customer and time averages in queues, J. Appl. Probab. 8 (1971), 508--520, \Doi{10.2307/3212174}.
+\bibitem{r3} S. L. Brumelle, Some inequalities for parallel-server queues, Oper. Res. 19 (1971), 402--413, \Doi{10.1287/opre.19.2.402}.
+\bibitem{r4} S. B. Connor and W. S. Kendall, Perfect simulation of $M/G/c$ queues, Adv. Appl. Probab. 47 (2015), 1039--1063, \Doi{10.1239/aap/1449859799}.
+\bibitem{r5} P. W. Glynn and Z. Zheng, A regeneration-based a posteriori error bound for a Markov chain stationary distribution truncation algorithm, preprint (2025), \href{https://arxiv.org/abs/2505.03157}{arXiv:2505.03157}.
+\bibitem{r6} V. Gupta, M. Harchol-Balter, J. G. Dai, and B. Zwart, On the inapproximability of $M/G/K$: why two moments of job size distribution are not enough, Queueing Syst. 64 (2010), 5--48, \Doi{10.1007/s11134-009-9133-x}.
+\bibitem{r7} J. Kiefer and J. Wolfowitz, On the theory of queues with many servers, Trans. Amer. Math. Soc. 78 (1955), 1--18, \Doi{10.1090/S0002-9947-1955-0066587-3}.
+\bibitem{r8} J. D. C. Little, A proof for the queuing formula: $L=\lambda W$, Oper. Res. 9 (1961), 383--387, \Doi{10.1287/opre.9.3.383}.
+\bibitem{r9} R. M. Loynes, The stability of a queue with non-independent inter-arrival and service times, Math. Proc. Cambridge Philos. Soc. 58 (1962), 497--520, \Doi{10.1017/S0305004100036781}.
+\bibitem{r10} The mathlib Community, The Lean mathematical library, in: Proc. 9th ACM SIGPLAN Int. Conf. Certified Programs and Proofs, 2020, 367--381, \Doi{10.1145/3372885.3373824}.
+\bibitem{r11} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in: Automated Deduction -- CADE 28, Springer, 2021, 625--635, \Doi{10.1007/978-3-030-79876-5_37}.
+\bibitem{r12} K. Sigman, Exact simulation of the stationary distribution of the FIFO $M/G/c$ queue, J. Appl. Probab. 48A (2011), 209--213, \Doi{10.1017/S002190020009923X}.
+\bibitem{r13} H. C. Tijms, M. H. van Hoorn, and A. Federgruen, Approximations for the steady-state probabilities in the $M/G/c$ queue, Adv. Appl. Probab. 13 (1981), 186--206, \Doi{10.2307/1426474}.
+\bibitem{r14} W. Whitt, Embedded renewal processes in the $GI/G/s$ queue, J. Appl. Probab. 9 (1972), 650--658, \Doi{10.2307/3212333}.
+\bibitem{r15} R. W. Wolff, Poisson arrivals see time averages, Oper. Res. 30 (1982), 223--231, \Doi{10.1287/opre.30.2.223}.
+\end{thebibliography}
+\endgroup
+\end{document}

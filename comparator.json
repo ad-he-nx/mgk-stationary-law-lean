@@ -1,0 +1,18 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MGkQueue.kw_meas",
+    "MGkQueue.state_idle",
+    "MGkQueue.schedule_valid",
+    "MGkQueue.schedule_meas",
+    "MGkQueue.stationary_series",
+    "MGkQueue.moment_identity",
+    "MGkQueue.one_server_mean"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
