@@ -2,7 +2,7 @@ module
 
 public import Examples
 
-/-! Statements and axiom dependencies for the accompanying preprint. -/
+/-! Underlying stationary-law results and axiom dependencies. See VerifyWaitingTime.lean for the v3 theorems. -/
 
 #check MGkQueue.stationary_law
 #print axioms MGkQueue.stationary_law

@@ -3,6 +3,18 @@
   "packagesDir": ".lake/packages",
   "packages": [
     {
+      "url": "https://github.com/leanprover-community/mathlib4",
+      "type": "git",
+      "subDir": null,
+      "scope": "",
+      "rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+      "name": "mathlib",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+      "inherited": false,
+      "configFile": "lakefile.lean"
+    },
+    {
       "url": "https://github.com/leanprover-community/plausible",
       "type": "git",
       "subDir": null,
@@ -97,21 +109,9 @@
       "inputRev": "v4.36.0",
       "inherited": true,
       "configFile": "lakefile.toml"
-    },
-    {
-      "type": "git",
-      "url": "https://github.com/leanprover-community/mathlib4.git",
-      "subDir": null,
-      "rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
-      "inputRev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
-      "scope": "",
-      "name": "mathlib",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "configFile": "lakefile.lean"
     }
   ],
-  "name": "palomarMGkQueue",
+  "name": "mgk",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }

@@ -1,69 +1,69 @@
-# Exact stationary analysis of the M/G/k queue by a positive series with uniform error bounds
+# Stationary waiting times in the M/G/k queue
 
 Adam Henriksson · Revised 26 December 2026
 
-[Preprint](paper/MGk-Exact-Stationary-Analysis.pdf) · [LaTeX](paper/MGk-Exact-Stationary-Analysis.tex) · [Statements](Challenge.lean) · [Proofs](Solution.lean) · [Palomar metadata](formalization.yaml)
+[Preprint](paper/MGk-Waiting-Time.pdf) · [LaTeX](paper/MGk-Waiting-Time.tex) · [Statements](Challenge.lean) · [Proofs](Solution.lean) · [Theorem index](Theorems.md) · [Palomar metadata](formalization.yaml)
 
-A first-come, first-served queue has $k\geq1$ identical servers and Poisson arrivals at rate $\lambda>0$. The service times are independent, identically distributed and independent of arrivals. Their common law is nonnegative with finite mean. The load satisfies $\lambda\mathbb E[S]<k$.
+Let $W$ be the time from arrival to the start of service in a stationary first-come, first-served queue. There are $k\geq 2$ identical servers. Arrivals follow a Poisson process of rate $\lambda>0$, and the independent service times have a common nonnegative law with $\lambda\mathbb E S<k$. Service times of zero are allowed.
 
-The stationary law of the ordered workloads and the full schedule is a sum of nonnegative measures. Histories of at most $m$ arrivals from an empty system determine a lower measure $\nu_m$. Its missing mass $R_m=1-\nu_m(\mathcal X)$ tends to zero. A single stopping rule works for every measurable event $H$.
+Both $\Pr(W>t)$ and $\mathbb E W$ have series with nonnegative rational terms. Each term uses finitely many observations of the arrival rate and the service distribution function. Only the probability series requires observations of the threshold. With the service mean also available, one finite table bounds the tail to any prescribed accuracy for **all** $t\geq0$, including the probability that a customer has to wait.
 
-$$
-\nu_m(H)\leq\pi(H)\leq\nu_m(H)+R_m.
-$$
+## When is the mean finite?
 
-Taking the entire state space gives equality in the upper bound. The proof uses the difference between the load and the finite-step expected number of busy servers to bound the error in the empty-state probability.
+Write $Y=\lambda S$, $a=\mathbb E Y$, $r=k-\lfloor a\rfloor$ and $d(x)=\mathbb E[(Y-x)^+]$. For $b>0$ put $M(b)=\mathbb E[Y\min(Y/b,1)]$.
+
+| Load | Criterion for a finite mean wait |
+|---|---|
+| $a=0$ | The wait is zero almost surely. |
+| Noninteger $a$ | $\int_0^\infty d(x)^r\,dx<\infty$ |
+| Positive integer $a$ | $\int_0^\infty d(b/M(b))^r\,db<\infty$ |
+
+The series for the mean remains valid when the expectation is infinite.
 
 ## Formal results
 
-[Comparator](comparator.json) checks 7 declarations in the `MGkQueue` namespace. The four lemmas in `MGkQueue.lean` establish the properties of the transition used in the three principal statements in `Solution.lean`.
+[Comparator](comparator.json) checks six declarations in the namespace `WaitingTime`. The [statement file](Challenge.lean) imports only Mathlib. The proofs in [Solution.lean](Solution.lean) use the v3 library, with the two main results collected in [WaitingTime.lean](WaitingTime.lean).
 
-| Preprint | Lean declaration | Result |
-| --- | --- | --- |
-| Section 2 | [`kw_meas`](MGkQueue.lean) | The update of the ordered workloads is measurable. |
-| Section 2 | [`state_idle`](MGkQueue.lean) | Zero workloads characterize the empty state, including the job schedule. |
-| Section 2 | [`schedule_valid`](MGkQueue.lean) | The update preserves the first-come, first-served schedule constraints. |
-| Section 2 | [`schedule_meas`](MGkQueue.lean) | The schedule update is measurable. |
-| Theorems 1 and 3, Lemma 2, Section 6 | [`stationary_series`](Solution.lean) | The concrete queue has a unique stationary probability. The positive series gives a uniform event bound, response tails and a time-occupation identity. Little’s law holds in the extended nonnegative reals. A finite second moment gives convergent bounds on the mean wait. |
-| Theorem 3 | [`moment_identity`](Solution.lean) | The mean least workload times spare capacity, plus mean workload spread, equals half the second service moment on the normalized clock. The equality allows infinity. |
-| Section 7 | [`one_server_mean`](Solution.lean) | With one server and a finite second moment the formula reduces to the Pollaczek–Khinchine mean wait. |
+| Preprint | Declaration | Conclusion |
+|---|---|---|
+| §2 | `stationary_realization` | A stationary FCFS queue exists under the support and load assumptions. |
+| Theorem 1 | `finite_mean_iff` | The integral test characterizes finiteness of the mean, including at integer loads. |
+| Theorem 1 | `uniform_tails_and_mean` | The same decreasing error bound works for every customer and threshold. The running maxima of the right sums yield the extended mean. |
+| Theorem 2 | `rational_series` | Nonnegative rational coefficients give the two series. A finite list of service distribution queries suffices through each index. |
+| Theorem 2 | `uniform_table` | One rational table bounds every strict tail, uniformly across stationary realizations. |
+| §12.1 | `deterministic_two_servers` | For two servers, unit arrival rate and service time $1/2$, the probability of delay and the mean wait lie in the stated decimal intervals. |
 
-The stationary law requires only a finite first moment and strict stability. A finite second moment is used for the convergent mean-wait bounds and the one-server formula. The series uses finite-dimensional integrals against the input law. The error bound controls truncation. Numerical integration error and a universal running-time bound are outside the formalization.
+The comparison uses valid rational enclosures at each precision. The [library](Theorems.md) also allows an initial period when enclosures are unavailable. The library gives the grid recursion and the algorithms for evaluating the coefficients and constructing a table.
 
-## Background and proof files
+The proof of necessity uses stationary balance. The alternative argument with a two-sided Poisson past, the halting construction in §10.4 and the finite Poisson recursion in §12 are outside the comparison. The [rational calculation](paper/verify_poisson.py) checks the finite recursion separately. The [Lean proof of the decimal bounds](DecimalCheck.lean) uses the scalar root in §12.1.
 
-The workload update follows [Kiefer and Wolfowitz](https://doi.org/10.1090/S0002-9947-1955-0066587-3). Earlier approaches include [regenerative approximations](https://doi.org/10.2307/1426474) and [Breuer’s operator-geometric analysis](https://www.kent.ac.uk/smsas/personal/lb209/files/mgc1.pdf). The missing mass of the finite approximation bounds the error for every measurable event.
+## Verification
 
-The original formalization used Lean 4.24.0. The Lean 4.36.0 versions of [MGkQueue.lean](MGkQueue.lean) and [Examples.lean](Examples.lean) adapt finite sums, measurability arguments and tactics to the newer Mathlib. The parameter `K` in the main theorem is the number of servers. Internally `State j` has `j + 1` servers. Workload clocks use mean interarrival times. The bounds on waiting times use the original units.
+The source archive uses Lean and Mathlib 4.24.0. This repository ports the 179 library modules to Lean 4.36.0 and [the pinned Mathlib revision](https://github.com/leanprover-community/mathlib4/commit/fc4f59e577feb1a4956671bc04ac18aaaf8cd842). The PDF and LaTeX source are unchanged.
 
-## Reproducing the checks
+Run the following commands from the repository root with Git, elan, Bubblewrap and Python 3 installed.
 
-Use Git, Elan and a 64-bit Linux system with Bubblewrap for Comparator. The first command downloads the dependencies and compiled cache. The [toolchain](lean-toolchain) selects Lean 4.36.0 and the [manifest](lake-manifest.json) pins [Mathlib](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842) and its dependencies.
-
-```sh
-lake exe cache get Mathlib.Probability.Distributions.Exponential \
-  Mathlib.Probability.Kernel.Composition.MeasureComp \
-  Mathlib.Probability.Kernel.Composition.IntegralCompProd \
-  Mathlib.MeasureTheory.Integral.Layercake Mathlib.Data.Fin.Tuple.Sort \
-  Mathlib.Analysis.Normed.Group.Tannery Mathlib.Tactic.FieldSimp Mathlib.Tactic.Linarith \
-  Mathlib.Tactic.Positivity Mathlib.Tactic.Measurability Mathlib.Tactic.Ring \
-  Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr
+```bash
+lake exe cache get
 lake build
-lake env lean Verify.lean
 lake env lean CheckSubmission.lean
+lake env lean VerifyWaitingTime.lean
 lake comparator --config comparator.json
+python3 paper/verify_poisson.py
 ```
 
-[Verify.lean](Verify.lean) checks 20 declarations in the proof development. [CheckSubmission.lean](CheckSubmission.lean) prints the [compared statements and their axiom dependencies](Statements.txt). The only permitted axioms are `propext`, `Classical.choice` and `Quot.sound`. Every proof hole in `Challenge.lean` marks a target listed in `comparator.json`. The solution imports the proofs independently of the challenge.
-
-Comparator accepted all selected statements locally. Lean, Con-Ron and NanoDa accepted the exported proofs. Bubblewrap could not mount its temporary filesystem, so the local comparison ran without its nested sandbox. The [Palomar preflight](.github/workflows/preflight.yml) runs separately on GitHub Actions for the selected commit.
+[CheckSubmission.lean](CheckSubmission.lean) prints the [six statements and their axiom dependencies](Statements.txt). [VerifyWaitingTime.lean](VerifyWaitingTime.lean) lists the underlying results. The permitted axioms are `propext`, `Classical.choice` and `Quot.sound`. The [Palomar preflight](.github/workflows/preflight.yml) runs separately for each selected commit.
 
 ## Authorship and review
 
-AI tools assisted with research, programming and writing. The main AI contribution to the proof came from GPT-6.2 Astra. OpenAI Codex (GPT-6) ported the Lean files, prepared the comparison, checked the statements against the preprint and ran the local tests. The preprint has not undergone peer review.
+AI tools assisted with research, formalization, programming and writing. GPT-6.3 Astra made the main AI contribution to the proof. OpenAI Codex (GPT-6) prepared the Lean 4.36.0 port and the Palomar comparison. The preprint has not undergone peer review.
 
-[Creative Commons Attribution 4.0 International](LICENSE) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+[Creative Commons Attribution 4.0 International](LICENSE) applies to the original material.
 
 ## Versions
 
-[v1](https://zenodo.org/records/24968774) · 8 Dec 2026  |  [v2](https://zenodo.org/records/25646905) · 26 Dec 2026
+| Date | Zenodo | Contents |
+|---|---|---|
+| 8 Dec 2026 | [v1](https://zenodo.org/records/24968774) | Stationary law and error bound. |
+| 26 Dec 2026 | [v2](https://zenodo.org/records/25646905) | Positive series for the stationary law with uniform error bounds. |
+| 26 Dec 2026 | [v3](https://zenodo.org/records/25670060) | Stationary waiting times, rational series and the criterion for a finite mean. |

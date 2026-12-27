@@ -2,13 +2,12 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "MGkQueue.kw_meas",
-    "MGkQueue.state_idle",
-    "MGkQueue.schedule_valid",
-    "MGkQueue.schedule_meas",
-    "MGkQueue.stationary_series",
-    "MGkQueue.moment_identity",
-    "MGkQueue.one_server_mean"
+    "WaitingTime.stationary_realization",
+    "WaitingTime.finite_mean_iff",
+    "WaitingTime.uniform_tails_and_mean",
+    "WaitingTime.rational_series",
+    "WaitingTime.uniform_table",
+    "WaitingTime.deterministic_two_servers"
   ],
   "permitted_axioms": [
     "propext",

@@ -15,7 +15,7 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.GCongr
 
 /-!
-# Exact stationary analysis of the M/G/k queue by a positive series with uniform error bounds
+# Ordered workloads and the stationary law of the M/G/k queue
 
 The theorem `MGkQueue.stationary_law`
 takes the actual server count, a positive arrival rate and a nonnegative

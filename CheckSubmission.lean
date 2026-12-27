@@ -1,26 +1,21 @@
 module
 
-import Solution
+public import Solution
 
-/-! Check the exact declarations compared by Palomar. -/
+#check WaitingTime.stationary_realization
+#print axioms WaitingTime.stationary_realization
 
-#check MGkQueue.kw_meas
-#print axioms MGkQueue.kw_meas
+#check WaitingTime.finite_mean_iff
+#print axioms WaitingTime.finite_mean_iff
 
-#check MGkQueue.state_idle
-#print axioms MGkQueue.state_idle
+#check WaitingTime.uniform_tails_and_mean
+#print axioms WaitingTime.uniform_tails_and_mean
 
-#check MGkQueue.schedule_valid
-#print axioms MGkQueue.schedule_valid
+#check WaitingTime.rational_series
+#print axioms WaitingTime.rational_series
 
-#check MGkQueue.schedule_meas
-#print axioms MGkQueue.schedule_meas
+#check WaitingTime.uniform_table
+#print axioms WaitingTime.uniform_table
 
-#check MGkQueue.stationary_series
-#print axioms MGkQueue.stationary_series
-
-#check MGkQueue.moment_identity
-#print axioms MGkQueue.moment_identity
-
-#check MGkQueue.one_server_mean
-#print axioms MGkQueue.one_server_mean
+#check WaitingTime.deterministic_two_servers
+#print axioms WaitingTime.deterministic_two_servers

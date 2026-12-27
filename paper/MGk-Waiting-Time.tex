@@ -1,0 +1,1086 @@
+\documentclass[11pt,a4paper,twoside]{article}
+\usepackage[left=26mm,right=26mm,top=27mm,bottom=34mm,headheight=23pt,headsep=7mm,footskip=11mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,lmodern}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \newcommand{\titlefont}{\sffamily\bfseries}
+\else
+  \usepackage[no-math]{fontspec}
+  \setmainfont{Latin Modern Roman}
+  \setsansfont{Latin Modern Sans}
+  \IfFontExistsTF{Open Sans Semibold}
+    {\newfontfamily\titlefont{Open Sans Semibold}}
+    {\newcommand{\titlefont}{\sffamily\bfseries}}
+\fi
+\usepackage{microtype,xcolor,booktabs,needspace,fancyhdr,titlesec,enumitem}
+\usepackage{hyperref,bookmark}
+\definecolor{navy}{HTML}{183653}
+\definecolor{teal}{HTML}{006B61}
+\definecolor{ink}{HTML}{172432}
+\definecolor{hairline}{HTML}{B8C6D1}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,citecolor=teal,
+ pdftitle={Stationary waiting times in the M/G/k queue},pdfauthor={Adam Henriksson},
+ pdfsubject={The waiting time distribution and a necessary and sufficient condition for a finite mean}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[LE,RO]{\sffamily\small\color{teal}\thepage}
+\fancyhead[LO,RE]{\sffamily\small\color{navy}Stationary waiting times in the M/G/k queue}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\headrule}{\begingroup\color{hairline}\hrule width \headwidth height \headrulewidth\endgroup}
+\fancypagestyle{first}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\sffamily\small\color{teal}\thepage}}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection.}{.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection.}{.55em}{}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries\color{navy}}{}{0pt}{}[.]
+\titlespacing*{\section}{0pt}{15pt plus 3pt minus 2pt}{8pt}
+\titlespacing*{\subsection}{0pt}{11pt plus 2pt minus 2pt}{5pt}
+\titlespacing*{\paragraph}{0pt}{5pt plus 1pt minus 1pt}{.5em}
+\setlength{\parindent}{12pt}\setlength{\parskip}{0pt plus .2pt}
+\setlist{leftmargin=1.85em,itemsep=2pt,topsep=4pt,parsep=0pt}
+\clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+\allowdisplaybreaks[1]\raggedbottom
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\dif}{\mathrm d}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Poi}{\operatorname{Pois}}
+\newcommand{\srt}{\operatorname{sort}}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{\color{navy}#1}\enspace}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{\textcolor{ink}{#2}}}
+\begin{document}
+\color{ink}
+\thispagestyle{first}
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt plus 2pt}
+\setlength{\belowdisplayshortskip}{3pt plus 2pt}
+\setlength{\jot}{2pt}
+\begingroup\centering
+\vspace*{0pt}
+{\titlefont\fontsize{17.07}{21}\selectfont\color{navy}Stationary waiting times in the M/G/k queue\par}
+\vspace{11pt}
+{\large\color{navy}Adam Henriksson\par}
+\vspace{1pt}
+{\small\sffamily\color{teal}Revised December 26, 2026\par}
+\endgroup
+\vspace{21pt}
+
+\begingroup\fontsize{10.75}{13.75}\selectfont
+\noindent\textbf{\color{navy}Abstract.}\enspace
+Let $W$ be the stationary waiting time in a first-come, first-served $M/G/k$ queue with arrival rate $\lambda$ and service time $S$. For $k\ge2$ and $\lambda\E S<k$ we give series with nonnegative rational terms for $\Pp(W>t)$ and $\E W$. Each term uses finitely many observations of $\lambda$ and the distribution of $S$, and of $t$ for the tail probability. Given $\E S$, we can approximate $\Pp(W>t)$ to any prescribed accuracy by a single finite table valid for all $t\ge0$. We give a necessary and sufficient condition for $\E W$ to be finite. At integer loads the condition involves a change of scale determined by the service distribution. We present a computer-assisted proof, verified in Lean. The results have not been independently reviewed. Further verification is needed.\par
+\endgroup
+\vspace{7pt}
+\section{Introduction}
+
+Consider a single queue with unlimited waiting room and $k\ge2$ identical servers working at unit speed. Customers arrive according to a Poisson process of rate $\lambda>0$. Service is first come, first served (FCFS). The service times are independent, with a common distribution $G$ on $[0,\infty)$, and are independent of the arrivals. Let $S$ have distribution $G$. We assume that
+\[
+ a=\lambda\E S<k.
+\]
+We are interested in the time $W$ from the arrival of a customer until the beginning of service in the stationary queue. In particular $\Pp(W>0)$ is the probability that a customer has to wait. A service time of zero is allowed.
+
+It is convenient to take the mean time between arrivals as the unit of time. Put
+\[
+ Y=\lambda S,\qquad w=\lambda W,\qquad F(x)=\Pp(w>x),\qquad
+ d(x)=\E(Y-x)^+,\qquad r=k-\lfloor a\rfloor.
+\]
+If $a=0$, then $W=0$ almost surely. We may therefore assume that $0<a<k$.
+
+\lead{Theorem 1.}Let $L_n$ be given by the recursion in Section~\ref{sec:grid} and $\widehat\delta_n$ by \eqref{eq:scalarerr}. Then $\widehat\delta_n\downarrow0$ and for every $n\ge1$
+\[
+ 0\le \Pp(W>t)-L_n(\lambda t)\le\widehat\delta_n\qquad(t\ge0).
+\]
+Put $P_0=0$, $S_n=n^{-1}\sum_{l=1}^{n^2} L_n(l/n)$ and $P_n=\max(P_{n-1},S_n)$. Then
+\[
+ \E W=\frac1\lambda\sum_{n\ge1}(P_n-P_{n-1})\quad\text{in }[0,\infty].
+\]
+The mean is finite if and only if $I<\infty$, where
+\begin{equation}\label{eq:test}
+ I=\begin{cases}
+ \displaystyle\int_0^\infty d(x)^r\dd x, &a\notin\mathbb Z,\\[4pt]
+ \displaystyle\int_0^\infty d\!\left(\dfrac{b}{M(b)}\right)^r\dd b, &a\in\mathbb Z,
+ \end{cases}
+ \qquad M(b)=\E\!\left[Y\min\!\left(\dfrac Yb,1\right)\right]\quad(b>0).
+\end{equation}
+
+For noninteger $a$ the condition in \eqref{eq:test} is the one given by Foss and Korshunov~\cite[Theorem 1.4]{fk} for unbounded service times. Indeed, $d(x)/a$ is the tail of the residual service time in the new units. See also Scheller-Wolf and Vesilo~\cite{sw}. For bounded services both integrals are finite. Foss~\cite[Section 1.2]{foss} asks for a condition on the moments of the waiting time when the load is an integer. The second line of \eqref{eq:test} concerns the first moment in the case of Poisson arrivals.
+
+To see why the integer case is different, suppose that $r$ customers occupy their servers for a long time. If $a$ is an integer, the remaining $k-r$ servers then receive, on average, just as much work as they can do. The fluctuations of the work arriving during this period account for the argument $b/M(b)$ in the second integral.
+
+\lead{Theorem 2.}Suppose that $\lambda$ and the values of the distribution function $G$ at nonnegative rational arguments are given by shrinking rational intervals. For $t\ge0$ given in the same way, $\Pp(W>t)$ and $\E W$ are sums of series of nonnegative rational numbers. Each term requires only finitely many observations. The terms for the mean do not depend on $t$. If $\E S$ is also given, a single finite table gives upper and lower bounds for $\Pp(W>t)$ differing by at most $\epsilon$ simultaneously for all $t\ge0$, for any given rational $\epsilon>0$.
+
+Every real input admits such intervals. Computing the terms requires access to the intervals. In particular, a service distribution need not be computable for the identities to hold.
+
+For the stationary distribution at arrival epochs see, for example, Breuer~\cite{breuer}. Here we start the queue empty a finite number of arrivals in the past. The main point in passing to the limit is to bound the effect of those customers who arrived earlier. Sections~\ref{sec:past} and~\ref{sec:grid} give the bound and the two formulas in Theorem~1. Sections~\ref{sec:nonint}--\ref{sec:stationarycheck} prove the criterion for the mean. The proof of Theorem~2 is given in Section~\ref{sec:evalgroup}.
+
+An upper bound on the error in the whole distribution need not give a useful bound on the error in the mean. For a finite mean we show how to pass from bounds on the remainder of either integral in \eqref{eq:test} to bounds on the remainder of the mean, and conversely. Section~\ref{sec:extended} includes the case of an infinite mean. Section~\ref{sec:cdflimit} explains what can be inferred from finitely many observations of the service law.
+
+\section{The stationary queue}\label{sec:past}
+At an arrival epoch let $v=(v_1,\ldots,v_k)$ be the ordered times until each server finishes all work already assigned to it, with $0\le v_1\le\cdots\le v_k$. Assign the next job to a server available first. Its wait is $v_1$ and its completion time relative to arrival is $v_1+Y$. The next pre-arrival vector is
+\begin{equation}\label{eq:kw}
+ U=\srt(v_1+Y,v_2,\ldots,v_k),\qquad v'=(U-T)^+,
+ \qquad T\sim\mathrm{Exp}(1).
+\end{equation}
+The gap $T$ and the service time $Y$ are independent of one another and of $v$. This is the Kiefer--Wolfowitz recursion~\cite{kw}. Assigning in advance implements FCFS because the scheduled start times in calendar time never decrease. Ties give the same ordered vector. Even a customer who needs no service may have to wait.
+
+Let $V_j$ have the law after $j$ transitions from zero, and $w_j=V_{j,1}$. Sorting, adding the same mark to the minimum, and draining preserve coordinatewise order. Using the last $j$ transitions of one infinite past, the vector at the observation epoch increases with $j$~\cite{loynes}. We first prove the limit is finite.
+
+\paragraph{A level estimate}
+For $x\ge0$ put $B_x(v)=\#\{i:v_i>x\}$, $f_x(v)=\sum_i(v_i-x)^+$, $b_j(x)=\E B_x(V_j)$ and $s_j(x)=\E f_x(V_j)$. Both expectations are nondecreasing in $j$, and $s_j(0)\le ja$. For fixed $u\ge0$,
+$\E\min(T,u)=1-e^{-u}=\Pp(T<u)$. Applied to each excess after the arrival, this gives
+\begin{equation}\label{eq:level}
+ s_{j+1}(x)-s_j(x)+b_{j+1}(x)
+ =\E\big[(w_j+Y-x)^+-(w_j-x)^+\big].
+\end{equation}
+At $x=0$ the right side is $a$. Set $\rho=a/k$ and $D(x)=\sup_j b_j(x)$. At $x=y+h$ with $y,h\ge0$ the gain is bounded by $(Y-h)^+$ when $w_j\le y$ and by $Y$ otherwise. Since $\ind_{\{w_j>y\}}\le B_y(V_j)/k$, independence and \eqref{eq:level} imply
+\begin{equation}\label{eq:D}
+ D(0)\le a,\qquad D(y+h)\le d(h)+\rho D(y),\qquad
+ D(qh)\le \frac{d(h)}{1-\rho}+a\rho^q\quad(q\ge1\text{ integer}).
+\end{equation}
+As $d(h)\to0$, $D(x)\to0$. The probability that the limiting maximum exceeds $x$ is at most $D(x)$. Thus the monotone limit is finite almost surely. Shifting the i.i.d. past by one step and using continuity of \eqref{eq:kw} shows that the limit has an invariant law $\pi$. For a stationary vector $v\sim\pi$ we use $w=v_1$.
+
+\paragraph{Observation at a fixed time}
+Place marked rate-one Poisson arrivals on the negative time axis and observe just before time zero. From the origin backwards the age of the last arrival and subsequent gaps are independent unit exponentials. The finite constructions therefore have precisely the preceding laws. Inserting a tagged arrival at zero leaves its Poisson past unchanged by the Palm property of a Poisson process~\cite[Theorems 5.6 and 9.4]{lp}. This gives the stationary arrival law. At any deterministic cut the limiting state uses only the older input. It evolves through the finitely many subsequent arrivals by continuity of the updates.
+
+In particular, a lower bound using finitely many selected past arrivals can be proved by starting empty before the oldest selected arrival. Earlier arrivals can only increase the ordered workloads. This observation will let us work directly with the Poisson past in Sections~\ref{sec:lower} and \ref{sec:necessity}.
+
+\subsection{The error from starting empty}\label{sec:rate}
+Let $B=B_0$, $e_j=\Pp(V_j=0)$, $p=\pi(\{0\})$, and $s_j=s_j(0)$. Choose positive integers $q,h$ so that the last bound in \eqref{eq:D} is strictly below $1/2$. For the maximum $u$ just after a stationary arrival, the next state is empty with conditional probability $e^{-u}$. Since
+$1\le\Pp((u-T)^+>qh\mid u)+e^{qh-u}$, stationarity gives
+\[
+ p\ge p_*:=\tfrac12 e^{-qh}>0.
+\]
+The next estimate also permits any stronger certified lower bound on $p$.
+
+\paragraph{A first-moment bound at a finite step}
+Cap services at $R>0$, writing $Z=Y\wedge R$ and $V_j^R$ for the capped process. With common inputs, the total difference between ordered workloads grows by at most $Y-Z$ per step. Sorting preserves the sum, and common drainage contracts the ordered difference. In the capped process use $\sum_i v_i^2$ in place of $f_x$. Integrating along the exponential gap gives expected loss $2\E\sum_i V_{j+1,i}^R$, since
+$u^2-\E\big[((u-T)^+)^2\big]=2\E(u-T)^+$. Expected squared work summed over coordinates increases with $j$. The gain at insertion is $2Z V_{j,1}^R+Z^2$, so
+\[
+ 2\E\sum_i V_{j+1,i}^R
+ \le 2\E Z\,\E V_{j,1}^R+\E Z^2
+ \le 2\rho\E\sum_i V_{j+1,i}^R+\E Z^2.
+\]
+Consequently
+\begin{equation}\label{eq:sn}
+ s_n\le K_n(R):=n d(R)+\frac{\E[(Y\wedge R)^2]}{2(1-\rho)}.
+\end{equation}
+Taking $R=n$ gives $s_n=o(n)$ by dominated convergence, since $(Y\wedge n)^2/n\le Y$. From \eqref{eq:level}, $s_n=\sum_{j=1}^n(a-b_j(0))$. The summands decrease to zero, so $\E_\pi B=a$. Also $e_j\downarrow p$ and $B+\ind_{\{0\}}=\max(B,1)$ is increasing. Thus
+\begin{equation}\label{eq:deficit}
+ 0\le e_j-p\le a-b_j(0).
+\end{equation}
+
+\paragraph{The regeneration estimate}
+For the chain from zero write $Q_i$ for its step-$i$ law restricted to paths with no return at steps $1,\ldots,i$, with $Q_0$ unit mass at zero. Put $u_i=Q_i(\mathcal X)$, where $\mathcal X$ is the ordered workload space. Partitioning by the last zero gives $\mu_n:=\mathcal L(V_n)=\sum_{i=0}^n e_{n-i}Q_i$. Thus $p\sum_i u_i\le1$. Dominated convergence gives the setwise limit $p\sum_i Q_i$, equal to $\pi$ by the almost sure construction. In particular $\sum_i u_i=1/p$.
+
+As in~\cite{hen}, put $p_n=(e_n+b_n(0)-a)^+$. By \eqref{eq:deficit} and monotonicity of $e_n+b_n(0)$ it increases to $p$. Both laws dominate $\nu_n=p_n\sum_{i=0}^n Q_i$. Its missing mass $R_n$ decreases. For $j\le l$, $0\le e_j-p_l\le a-b_j(0)$. Thus
+\[
+ R_l=1-\nu_l(\mathcal X)=\sum_{i=0}^l(e_{l-i}-p_l)u_i
+ \le\sum_{i=0}^l(a-b_{l-i}(0))u_i .
+\]
+Summing through $n$ gives $(n+1)R_n\le(\sum_{i=0}^n u_i)(\sum_{j=0}^n(a-b_j(0)))\le (a+s_n)/p$. Since each residual measure has mass $R_n$, we obtain
+\begin{equation}\label{eq:rate}
+ \sup_A|\mu_n(A)-\pi(A)|\le R_n\le
+ \frac{a+s_n}{(n+1)p}\le\epsilon_n:=\frac{a+K_n(n)}{(n+1)p_*}\longrightarrow0.
+\end{equation}
+The same bound applies to the missing mass $R_n$ and to the error in using $\mu_n$ for $\pi$. For $\E Y^{1+\beta}<\infty$ and $0<\beta\le1$, both errors are $O(n^{-\beta})$ since $n(Y-n)^+$ and $(Y\wedge n)^2$ are each at most $n^{1-\beta}Y^{1+\beta}$.
+
+\subsection{The waiting time of an arriving customer}\label{sec:customer}
+We now return to physical time. Let $a_0=0$ be the epoch of a tagged arrival, $T_i$ the gap following customer $i$, and $a_n=\sum_{i<n}T_i$. Take an initial state from the invariant law, independently of a product sequence with law $(G\otimes\mathrm{Exp}(\lambda))^{\otimes\mathbb N}$. The invariant full state records the ordered workloads and the finitely many unfinished jobs. To obtain this law, use the cycle construction in Section~\ref{sec:rate}, retaining the job clocks along each path. The first return to empty occurs at the same step with or without these clocks. For the lifted cycle measures and transition $P$, $Q_iP=Q_{i+1}+(u_i-u_{i+1})\delta_0$. Summing gives invariance of $p\sum_iQ_i$ since $u_0=1$ and $u_i\to0$. The next state and the unused input sequence again have the initial product law. Thus the whole sequence of states and marks is stationary under shifts by an arrival index.
+
+\paragraph{The Poisson count identity}
+The sequences of service times and interarrival times are independent. The epochs increase strictly and $a_n/n\to1/\lambda$ almost surely. For an interval $(0,t]$, let $H$ be any measurable event of the residual sequence of gaps from $t$ onwards, including the time to the next arrival. Write $p_n(t,H)$ for the probability of $n$ arrivals in the interval and $H$. Let $P$ denote the original gap law on sequences. By memorylessness $p_0(t,H)=e^{-\lambda t}P(H)$. Conditioning on the first gap gives
+\[
+ p_{n+1}(t,H)=\int_0^t\lambda e^{-\lambda u}p_n(t-u,H)\dd u
+   =e^{-\lambda t}\frac{(\lambda t)^{n+1}}{(n+1)!}P(H)
+\]
+by induction. Iterating over any finite list of adjacent intervals gives independent Poisson increments with the required means. The tagged arrival at zero is excluded from all these counts.
+
+\paragraph{Why the first coordinate is the actual delay}
+Write $b_n=a_n+v_{n,1}/\lambda$ and $c_n=b_n+\sigma_n$ for the assigned start and finish, where $\sigma_n$ is the service time of customer $n$. For every later epoch $a_j$ the times left until that customer starts and finishes service, in physical units, are
+\[
+ ((b_n-a_j)^+,(c_n-a_j)^+).
+\]
+This follows by induction from common drainage. The next minimum is at least $(v_{n,1}-\lambda T_n)^+$, hence $b_{n+1}\ge b_n$. Each assignment appends $[b_n,c_n)$ to a server available first. For any delay $t\ge0$ the number of earlier jobs still occupying servers then equals $\#\{i:v_{n,i}>\lambda t\}$. This identity holds at the empty state and is preserved by adding the new service interval and subtracting the gap. It therefore holds throughout a cycle. The least $t$ for which this count is below $k$ is exactly $b_n-a_n$. Thus starts are in FCFS order and no server is idle while the customer waits.
+
+\subsection{Uniqueness of the waiting time distribution}\label{sec:unique}
+The order in which the servers are labelled and the choice between two servers which become free at the same time do not affect the distribution of the wait.
+
+\paragraph{Sorting removes the choice of server}
+Write $X_{n,i}$ for the physical work already assigned to server $i$ just before arrival $n$. An assignment chooses any minimizer $I_n$ and gives
+\[
+ W_n=X_{n,I_n},\qquad
+ X_{n+1,i}=(X_{n,i}+\ind_{\{i=I_n\}}\sigma_n-T_n)^+.
+\]
+We may also permute the coordinates after this operation. Swapping two equal minima before insertion leaves the input vector unchanged. It carries the two possible updated vectors into one another. Hence their sorted outputs and the two waits agree. By induction the initial ordered vector and the sequence of service and gap pairs determine the whole path of ordered workloads and delays. The path map is measurable, since each finite prefix uses sorting and continuous coordinate operations.
+
+\paragraph{Uniqueness without a prescribed initial law}
+Suppose only that the ordered pre-arrival vector has the same distribution at consecutive steps and that the fresh pair, with law $G\otimes\mathrm{Exp}(\lambda)$, is independent of the current workloads. Scaling and sorting show that the common law $\mu$ is invariant for \eqref{eq:kw}. Denote this transition kernel by $P$.
+
+Every finite vector has strictly positive probability of reaching zero in one step. Conditional on the service it is the exponential of minus the largest post-insertion workload. Thus $c=\mu(\{0\})>0$. Write $P^\circ(v,A)=P(v,A\setminus\{0\})$. Invariance gives $\mu=c\delta_0+\mu P^\circ$. Since $Q_i=\delta_0(P^\circ)^i$, iteration gives $\mu\ge c\sum_{i=0}^n Q_i$ for all $n$. Passing to the limit yields $\mu\ge(c/p)\pi$. The difference is a finite nonnegative invariant measure giving zero mass to zero. A nonzero such measure would charge zero after one step, a contradiction. Therefore $\mu=\pi$ by normalization. The argument applies also to the full state with residual job clocks, since clearing the largest workload empties all jobs.
+
+\lead{Consequence.}Every arrival in every such realization has the same waiting law. If the entire i.i.d. input stream is independent of the initial ordered vector, the measurable path map also gives uniqueness and shift invariance of the joint law of ordered workloads, delays and inputs.
+
+\paragraph{A realization with permanent labels}
+Give the initially sorted coordinates a uniform independent permutation of the server labels. Follow the labels through each sorting permutation, using the first minimum in sorted order. Conditional on the ordered path and its input, the resulting label permutation at each step is again uniform, since it is the initial permutation composed with a fixed permutation. Thus labelled workload marginals are stationary and each chosen server receives exactly its own assigned work. This also realizes the update above without any permutation of the physical servers.
+
+\section{A finite recursion for the waiting time distribution}\label{sec:grid}
+Return to normalized ordered workloads. We approximate $F(x)=\Pp(w>x)$ in two steps. Starting from empty costs at most $\epsilon_n$ by \eqref{eq:rate}. We discretize the $n$ services and the first $n-1$ gaps and integrate the final gap exactly. We shall bound the additional error uniformly in $x\ge0$.
+
+\paragraph{A finite recursion}
+Use gap mesh $h>0$, service mesh $b=h/2$ and cap $R=Nh$, $N$ a positive integer. Start at the zero vector. For each of $n$ arrivals apply the following operations to the probability weights of reachable ordered vectors.
+\begin{enumerate}
+\item Independently at each insertion, round $Y\wedge R$ at random to its adjacent mesh points with probabilities giving it unchanged conditional mean. Call the result $J$. Its probability at $ib$ is
+$\E[(1-|(Y\wedge R)-ib|/b)^+]$, $0\le i\le 2N$. Insert $(J-b)^+$ in place of $Y$. This lies below $Y$, within $h$ when $Y\le R$.
+\item For the first $n-1$ gaps replace $T$ by $h(1+\min(\lfloor T/h\rfloor,nN))$. The probabilities are differences of exponential survival probabilities, with the remaining mass at the cap. A longer gap clears every grid state. The random choices for service rounding are independent of the gaps. Merge equal ordered vectors after each update.
+\item For the last gap, if the minimum after insertion is $u$, assign the conditional tail
+$g_x(u)=1-\exp(-(u-x)^+)$ for $x\ge0$. Let $L_{n,h,R}(x)$ be its weighted sum.
+\end{enumerate}
+There are at most $\binom{2nN+k}{k}$ vectors, since each entry is a multiple of $b$ in $[0,nR]$. The last step integrates the exponential gap exactly, including at the threshold zero.
+
+\paragraph{A uniform bound and the mean series}
+The grid process is below the true process from zero. When all $n$ marks are at most $R$, total input is at most $nR$, so any gap $T\ge nR$ clears both systems despite the grid cap. Sorting and common drainage are nonexpansive in maximum norm. Thus $n$ insertions and $n-1$ rounded gaps cost at most $(2n-1)h$ on this event. The complementary probability is at most $na/R$. Since $g_x$ is 1-Lipschitz and bounded by one, \eqref{eq:rate} gives
+\begin{equation}\label{eq:grid}
+ 0\le F(x)-L_{n,h,R}(x)\le \epsilon_n+2nh+na/R .
+\end{equation}
+For fixed $k$ the recursion with equal states merged uses polynomially many arithmetic operations in the history length and grid size. It visits at most $\binom{2nN+k}{k}$ states per step and branches over at most $(2N+1)(nN+1)$ mark and gap pairs per state.
+
+For the sequence in Theorem~1 take $L_n=L_{n,n^{-2},n^2}$. We give two choices for the error bound. The one in \eqref{eq:scalarerr} uses only values of $d$. For the other, define $M$ as in \eqref{eq:test} at every load and put
+\[
+ \delta_n=\min\left\{1,\ \frac{a/n+d(n)+M(n)/(2(1-\rho))}{p_*}+\frac{2+a}{n}\right\}.
+\]
+This decreases to zero and dominates the error since $(Y\wedge n)^2/n\le Y\min(Y/n,1)$. For $l=\min(H,u)$ the integral of $g_x(u)$ from $0$ to $H$ is $l-e^{l-u}+e^{-u}$. Thus $C_n=\max_{1\le j\le n}\int_0^j L_j(x)\dd x$ is explicit. For fixed $H$ and $n\ge H$, $C_n\ge\E(w\wedge H)-H\delta_n$, while $C_n\le\E w$. Letting $n$ and then $H$ tend to infinity proves the alternative series using increments of $C_n$ from $C_0=0$.
+
+\subsection{A series for the mean}\label{sec:table}
+To obtain the series in Theorem~1 we replace the integral by a right sum. In this argument $\delta_n$ may be any uniform error bound tending to zero, in particular $\widehat\delta_n$ from \eqref{eq:scalarerr}.
+
+\paragraph{Two independent precision parameters}
+For $H>0$ and positive integers $n,q$ define
+\[
+ D_{n,q}(H)=\frac{H}{q}\sum_{l=1}^q L_n(lH/q).
+\]
+For fixed $w\ge0$, the sum of $(H/q)\ind_{\{w>lH/q\}}$ over $l=1,\ldots,q$ is below $w\wedge H$ and differs by at most $H/q$. This also holds when $w$ is a mesh point, because the strict comparison then loses at most one cell. Taking expectations and applying the uniform error at each threshold gives
+\begin{equation}\label{eq:table}
+ 0\le \E(w\wedge H)-D_{n,q}(H)\le H/q+H\delta_n .
+\end{equation}
+No monotonicity of $L_n$ in the history length is needed. The bound also applies to any other lower tail table with certified accuracy $\delta_n$.
+
+\paragraph{One explicit sequence of nonnegative terms}
+For $n\ge1$ put $S_n=D_{n,n^2}(n)$ and $S_0=0$. Explicitly,
+\[
+ S_n=\frac1n\sum_{l=1}^{n^2} L_n(l/n).
+\]
+For any fixed positive integer $H$ and $n\ge H$, keep only the first $Hn$ summands. These form $D_{n,Hn}(H)$. Consequently
+\[
+ \E(w\wedge H)-1/n-H\delta_n\le S_n\le \E w .
+\]
+Take the lower limit in $n$ and then let $H\uparrow\infty$. This avoids any assumption that $n\delta_n$ tends to zero. With $P_n=\max_{0\le j\le n}S_j$ we have proved
+\[
+ \Pp(W>t)=\lim_{n\to\infty}L_n(\lambda t),\qquad
+ \E W=\frac1\lambda\sum_{n\ge1}(P_n-P_{n-1}).
+\]
+Every coefficient uses finitely many additions, products, comparisons and elementary functions of one-dimensional service averages. In particular the calculation of the coefficients does not require the stationary law.
+If the mean is infinite, every finite lower target is eventually exceeded. If the mean is finite, \eqref{eq:table} combines with the upper bounds in Sections~\ref{sec:nonint} and \ref{sec:gain} to give a two-sided certificate. The distinction between an exact series and an algorithm for deciding convergence is addressed in Section~\ref{sec:limit}.
+
+\section{The mean at noninteger load}\label{sec:nonint}
+For $x\ge0$ and $1\le i\le k$ define
+\[
+ H_{i,j}(x)=\Pp(V_{j,i}>x),\qquad F_j(x)=H_{1,j}(x),\qquad H_{k+1,j}(x)=1.
+\]
+Use $H_i,F$ for their stationary limits. We first derive an inequality valid at every load. It keeps track of how many servers must still have work above a given level.
+
+\paragraph{The smallest coordinates}
+Apply \eqref{eq:level} to $\sum_{\ell=1}^i(v_\ell-x)^+$. After insertion the smallest $i$ coordinates lose $v_1$ and gain $\min(v_1+Y,v_{i+1})$, using $v_{k+1}=\infty$. The gain in the sum is nonnegative, at most $Y$, and zero unless $v_{i+1}>x$. If $v_1\le\theta x$, for $0<\theta<1$, the gain is at most $(Y-(1-\theta)x)^+$. The expectation of the sum increases with the step number. The gap loss, in expectation, is $\sum_{\ell=1}^i H_{\ell,j+1}(x)$. Therefore, with $D_x=d((1-\theta)x)$,
+\begin{equation}\label{eq:rank}
+ \sum_{\ell=1}^i H_{\ell,j}(x)\le D_x H_{i+1,j}(x)+a F_j(\theta x).
+\end{equation}
+Here the left side at step $j$ is no larger than at $j+1$. The argument uses only finite-step expectations. In particular \eqref{eq:rank} passes to stationarity even if the total stationary workload has infinite mean.
+
+Let $i=\lfloor a\rfloor+1$, so $k-i+1=r$. Keep the full sum on the first application of \eqref{eq:rank}, then bound successive $H_{\ell,j}$ by the corresponding sums. This gives
+\begin{equation}\label{eq:iterate}
+ i F_j(x)\le\sum_{\ell=1}^i H_{\ell,j}(x)
+ \le D_x^r+a F_j(\theta x)\sum_{l=0}^{r-1}D_x^l .
+\end{equation}
+
+\paragraph{A bound for the discarded part of the mean}
+The coefficient $i$ on the left of \eqref{eq:iterate} comes from retaining all $i$ probabilities. It lets us absorb the scaled wait term on the right, even when $a$ exceeds one. Suppose $a$ is noninteger. Choose $a/i<\theta<1$ and $H$ large enough that
+\[
+ q_H=\frac{a}{i\theta}\sum_{l=0}^{r-1} d((1-\theta)H)^l<1.
+\]
+Such $H$ exists since $d(x)\to0$. Put $U(H)=\E(w-H)^+=\int_H^\infty F(x)\dd x$ and $I_s=\int_s^\infty d(x)^r\dd x$ in this case. Integrate the limiting form of \eqref{eq:iterate} from $H$ to $T>H$. The rescaled integral runs from $\theta H$ to $\theta T$, inside $[\theta H,H]\cup[H,T]$. In particular,
+\[
+ \int_H^T F(x)\dd x\le\frac{I_{(1-\theta)H}}{i(1-\theta)}
+   +q_H\left(\int_{\theta H}^H F(x)\dd x+\int_H^T F(x)\dd x\right).
+\]
+Move the last term to the left before taking the limit to avoid subtraction of infinite quantities. This proves
+\begin{equation}\label{eq:non}
+ U(H)\le
+ \frac{I_{(1-\theta)H}/[i(1-\theta)]+q_H\int_{\theta H}^{H}F(x)\dd x}{1-q_H}.
+\end{equation}
+If $I<\infty$ the bound first proves finiteness of the mean. It then tends to zero, since the finite interval in the numerator lies in the tail of an integrable function. Its integral is certified by \eqref{eq:grid}.
+
+\subsection{A lower bound from long services}\label{sec:lower}
+Fix an integer $0\le l<a$ and put $s=k-l$. We show that there are explicit $c>0$, $L>0$ and $x_0$ with
+\begin{equation}\label{eq:pressure}
+ F(x)\ge c\,d((L+1)x)^s\qquad (x\ge x_0).
+\end{equation}
+Compare the lower bound of Foss and Korshunov~\cite[Theorem 5.1]{fk} for $l=\lfloor a\rfloor<a$. We give the argument for any $l<a$ to specify the constants and to allow integer loads.
+
+\paragraph{Two independent parts of the past}
+Choose $K$ so that $b_0=\E(Y\wedge K)>l$ and $L>0$ so that $\gamma=L b_0-l(L+1)>0$. Look backwards from time zero.
+\begin{enumerate}
+\item Among arrivals of age $u>Lx$, count those of size $Y>u+x$. The count is Poisson with mean $\int_{Lx}^\infty \Pp(Y>u+x)\dd u=d((L+1)x)$. The probability of at least $s$ is at least $e^{-a}d((L+1)x)^s/s!$ by considering exactly $s$.
+\item In the disjoint interval $(-Lx,0)$ let $Z$ be the sum of the marks capped at $K$. Its mean is $Lxb_0$ and its variance is $Lx\E[(Y\wedge K)^2]$. For
+\[
+ x\ge x_0=\max\{1,\ 2lK/\gamma,\ 8L\E[(Y\wedge K)^2]/\gamma^2\}
+\]
+Chebyshev's inequality gives $\Pp(Z>l((L+1)x+K))\ge1/2$.
+\end{enumerate}
+If the tagged job starts by time $x$, every earlier job starts by then. Each selected old job finishes after $x$ even if service started on arrival. The $s$ old jobs must occupy distinct servers, and no job in the later interval can start on those servers by $x$ because start times are ordered. On the other $l$ servers the later jobs can have received at most $l(L+1)x$ work by $x$, with at most $l$ unfinished positive services each contributing at most $K$ more to $Z$. The two events therefore force $w>x$. This proves \eqref{eq:pressure} with $c=e^{-a}/(2s!)$.
+
+\paragraph{Consequences in the two regimes}
+For $R\ge (L+1)x_0$, integration gives
+\begin{equation}\label{eq:pressuretail}
+ \int_R^\infty d(t)^s\dd t\le \frac{L+1}{c}\, U(R/(L+1)).
+\end{equation}
+At noninteger load take $l=\lfloor a\rfloor$, so $s=r$. This proves necessity and the converse error transfer for the first line of \eqref{eq:test}.
+
+At integer load $a=m\ge1$, take $l=m-1$ and $s=r+1$. Thus a finite mean forces $\int_0^\infty d(t)^{r+1}\dd t<\infty$. So far we have shown that $\int d^{r+1}<\infty$ is necessary and $\int d^r<\infty$ is sufficient, the latter by the proof of \eqref{eq:non} with $i=m+1$. The choice $l=m$ here is unavailable because $\gamma$ cannot be positive. To handle exactly $r$ long services we need a bound at critical load. Sections~\ref{sec:lyap} and~\ref{sec:critical} prove both directions for that case.
+
+\section{An upper bound at integer load}\label{sec:lyap}
+Let $m=a\in\{1,\ldots,k-1\}$, $r=k-m$. Extend $M$ in \eqref{eq:test} by $M(0)=m$. It is positive, continuous and nonincreasing to zero. Let $\phi$ be the inverse of $b\mapsto b/M(b)$ on $[0,\infty)$. Thus
+\begin{equation}\label{eq:scale}
+ b=\phi(z)=zM(b),\quad \phi(z)/z\downarrow0,\quad
+ I_s:=\int_s^\infty d(x)^r\dd\phi(x)=\int_{\phi(s)}^\infty d(b/M(b))^r\dd b .
+\end{equation}
+In particular $I_0=I$. The ratio $\phi(z)/z=M(\phi(z))$ is nonincreasing. For $z>0$, $0\le\phi(z+h)-\phi(z)\le h\phi(z)/z$ when $h>0$. Hence $\phi$ is $m$-Lipschitz and $0\le z\phi'(z)\le\phi(z)$ almost everywhere.
+
+\paragraph{A shifted workload inequality}
+The comparison bounds the wait above $H$ by the sublinear scale $\phi$ applied to the $(m+1)$st workload above $H$. At $a=m$ the expected work brought by one arrival cancels the work that $m$ busy servers can do in the following gap. We keep the next term in the estimate of the increase on arrival. For every $j$ and $H\ge0$ we will prove
+\begin{equation}\label{eq:shift}
+ \E(w_j-H)^+\le \Lambda_m\,\E\phi((V_{j,m+1}-H)^+),\qquad
+ \Lambda_m=\frac{m+1+3m^2/2}{m}.
+\end{equation}
+Work first with marks capped at an arbitrary finite $N$, keeping $M,\phi$ and $m$ from the original law. Suppress the cap in the state notation. Put $x_i=(v_i-H)^+$, $u=x_1$, $z=x_{m+1}$, $b=\phi(z)$. For $b>0$ write
+\[
+ h_b(t)=\int_0^t\min(s/b,1)\dd s,\qquad
+ f(x)=\sum_{i=1}^m\left[z h_b(x_i)+\frac m2 x_i^2\right],\qquad
+ A(x)=\sum_{i=1}^m [z h_b'(x_i)+m x_i].
+\]
+Set $f=A=0$ at $z=0$. Both functions are nondecreasing in each coordinate. Indeed $z h_b'(t)=\min(z,tz/b)$ increases in $z$ because $z/b=1/M(b)$ increases. Integration gives the assertion for $z h_b(t)$ too.
+
+\paragraph{Loss between arrivals}
+At fixed $t$, differentiate at points where $\phi'$ exists. For $z>0$ one has
+\[
+ \partial_z(z h_{\phi(z)}(t))=
+ \begin{cases}
+ (1-z\phi'(z)/b)t^2/(2b),&t\le b,\\
+ t-(b+z\phi'(z))/2,&t>b,
+ \end{cases}
+ \quad\ge t-b .
+\]
+Draining the shifted workloads commutes with the shift because $((v_i-s)^+-H)^+=(x_i-s)^+$. Along $x(s)=(x-s)^+$ the first $m$ partial derivatives contribute $A$ to the loss rate. Zero entries give zero derivative in their own variable. The derivative in $z$ gives the remaining terms, so almost everywhere
+\[
+ -\frac{\dif}{\dif s} f(x(s))\ge A(x(s))+\sum_{i\le m}x_i(s)-m\phi(x_{m+1}(s)).
+\]
+When $z(s)=0$ both sides vanish. The path is absolutely continuous, since the partial slopes on bounded sets are bounded, and $f=O(z^2)$ down to $z=0$. Integrate this inequality from the post-arrival vector to the next arrival. For any fixed bounded path integrand $g$,
+$\E\int_0^T g(s)\dd s=\E g(T)$, since $T$ has density and survival function $e^{-s}$. Thus the expected loss is bounded below by the expectation of the displayed rate bound at the next pre-arrival vector.
+
+\subsection{The increase in workload on arrival}\label{sec:gain}
+The effective insertion in the shifted vector adds $y=((Y\wedge N)-(H-v_1)^+)^+\le Y$ to $u$. Put $h=z-u$ and $D=y\wedge h$. In the first $m$ entries $u$ is replaced by $u+D$, and $z$ increases by at most $(y-h)^+$. If $z=0$ the first $m$ remain zero, so the gain is zero. Otherwise the gain at fixed $z$ is at most
+\[
+ [z h_b'(u)+m u]y+z y\min(y/b,1)-m u(y-h)^++\tfrac m2 D^2.
+\]
+Indeed $h_b'$ increases by at most $\min(y/b,1)$, and $D=y-(y-h)^+$. Increasing $z$ afterwards adds at most $m z(y-h)^+$ because the new first $m$ entries are at most the old $z$ and $h_b$ decreases in $b$. Combining the two terms in $(y-h)^+$ leaves $m h(y-h)^+$. Both $h(y-h)^+$ and $D^2$ are at most $Y\min(Y,z)$. Finally $zM(z)\le mb$ since $M(z)\le M(b)$ for $z\ge b$, and $M(z)\le m$ for $z<b$. Since $\E Y=m$, the conditional expected gain is at most
+\begin{equation}\label{eq:gain}
+ m[z h_b'(u)+mu]+zM(b)+\tfrac{3m}{2}zM(z)
+ \le A(x)+(1+3m^2/2)\phi(z).
+\end{equation}
+At finite steps with capped marks all quantities are integrable. The expectations of $f,A$ and $\phi(z)$ increase with the step number. Thus the expected gap loss is at most the expected arrival gain. Writing $\E_j$ for expectation in the shifted state at step $j$, the comparison reads
+\[
+ \E_{j+1}\left[A+\sum_{i=1}^m x_i-m\phi(z)\right]
+ \le \E_j[A+(1+3m^2/2)\phi(z)].
+\]
+Cancel $A$ by monotonicity and use $\sum_{i\le m}x_i\ge m x_1$ to get \eqref{eq:shift} at $j+1$. Step zero is immediate. Let $N\uparrow\infty$ by monotone convergence.
+
+\paragraph{An explicit upper bound}
+Write $C=m\sum_{l=0}^{r-1}m^l$. Equation~\eqref{eq:iterate} with $\theta=1/2$ bounds $H_{m+1,j}(x)$ by $d(x/2)^r+C F_j(x/2)$. Integrating against the shifted scale in \eqref{eq:shift} gives, for any $T>0$,
+\begin{equation}\label{eq:auxbound}
+ \E(w_j-H)^+\le \Lambda_m\!\left[J_H+C\phi(T) F_j(H/2)+2C\frac{\phi(T)}T\E w_j\right],
+\end{equation}
+where $J_H=\int_0^\infty d((H+t)/2)^r\dd\phi(t)$. Here $\E\phi((V_{j,m+1}-H)^+)=\int_0^\infty H_{m+1,j}(H+t)\dd\phi(t)$. For $t>T$ we used $\phi'(t)\le\phi(T)/T$. By layer cake and $\phi(2x)\le2\phi(x)$,
+$J_H\le2[\phi(H/2)d(H/2)^r+I_{H/2}]$.
+Indeed each nonempty superlevel interval of $d(x)^r$ with endpoint $x>H/2$ contributes at most $\phi(2x)$.
+
+If $I<\infty$, choose $T_0$ with $2\Lambda_m C\phi(T_0)/T_0<1/2$. Taking $H=0$ in \eqref{eq:auxbound} gives $\E w_j\le B_*:=2\Lambda_m(2I+C\phi(T_0))$. Now take $T=H>0$, use $F_j(H/2)\le2B_*/H$ and pass to the limit to obtain
+\begin{equation}\label{eq:int}
+ U(H)\le \Lambda_m\!\left[2\phi(H/2)d(H/2)^r+2I_{H/2}+4C B_*\phi(H)/H\right].
+\end{equation}
+This tends to zero. In particular $\phi(x)d(x)^r\to0$ by integrability and monotonicity of $d(\phi^{-1}(b))^r$ in $b$.
+
+\section{Fluctuations when the remaining servers are fully loaded}\label{sec:critical}
+We now prove necessity at integer load. Keep the same marked input and run a separate queue with exactly $m=a$ servers, empty at time zero. We use this critical system only over finite intervals. Let $V(t)$ be its virtual wait at time $t$, $Q(t)$ its total unfinished work, and $S_t$ the sum of input marks by time $t$. Write $D_1(T)=\int_0^T d(x)\dd x$.
+
+\paragraph{A lower estimate for the arriving work}
+For $t>0$ put $b=\phi(t)$. By \eqref{eq:scale},
+\[
+ b^2=t\E[Y^2\ind_{\{Y\le b\}}]+tb\E[Y\ind_{\{Y>b\}}].
+\]
+Let $S_t'$ be an independent copy. Centering and the triangle inequality give
+$\E(S_t-mt)^+\ge \tfrac14\E|S_t-S_t'|$. Split the difference into independent symmetric sums of marks of sizes at most $b$ and greater than $b$. Conditional Jensen bounds the expected absolute difference below by the expected absolute value of either sum.
+
+If the second term in the display is at least $b^2/2$, the intensity of the combined large marks is $2t\Pp(Y>b)\le2$. The contribution from exactly one large mark is at least $2e^{-2}t\E[Y\ind_{\{Y>b\}}]\ge e^{-2}b$.
+
+Otherwise the symmetric sum $Z$ of the small marks has variance $v=2t\E[Y^2\ind_{\{Y\le b\}}]\ge b^2$. Expanding its fourth moment gives
+\[
+ \E Z^4=3v^2+2t\E[Y^4\ind_{\{Y\le b\}}]\le 4v^2 .
+\]
+Indeed only the single fourth powers and the three pairings survive for independent symmetric signs, and the second factorial moment of a Poisson count is its squared mean. H\"older's inequality gives $\E|Z|\ge v^{3/2}/(\E Z^4)^{1/2}\ge b/2$. Thus in both cases
+\begin{equation}\label{eq:fluct}
+ \E Q(t)\ge\E(S_t-mt)^+\ge c_0\phi(t),\qquad c_0=e^{-2}/4 .
+\end{equation}
+
+\paragraph{From work to wait without a stationary critical queue}
+Integrate \eqref{eq:fluct} on $[0,T]$. The last half alone contributes at least $c_0T\phi(T)/4$, since $\phi(T/2)\ge\phi(T)/2$. For the reverse estimate count the area under each job's remaining work. Before service it contributes its size times its wait cut off at the horizon. During service its area is at most $\int_0^T(Y-x)^+\dd x$.
+
+Under Poisson insertion at time $s$ the wait has law $V(s)$ and is independent of the inserted size. The law of $V(s)$ increases stochastically with $s$, by starting an empty system further back with a common end time. Summing the two areas by the Poisson expectation formula gives
+\[
+ \int_0^T\E Q(t)\dd t
+ \le m\int_0^T\E[V(s)\wedge(T-s)]\dd s+T D_1(T)
+ \le mT\E[V(T)\wedge T]+T D_1(T).
+\]
+For completeness, conditional on $n$ arrivals the locations are i.i.d. uniform before sorting. Select one of the $n$ points in the sum and integrate its location and independent mark. The identity $n\Pp(N_T=n)=T\Pp(N_T=n-1)$ for the Poisson count $N_T$ leaves an ordinary Poisson background for the other points. This proves the formula used here. Dividing by $T$ proves
+\begin{equation}\label{eq:area}
+ \frac{c_0}{4}\phi(T)\le m\,\E[V(T)\wedge T]+D_1(T).
+\end{equation}
+
+\subsection{Necessity of the condition at integer load}\label{sec:necessity}
+In the stationary $k$-server system consider all past jobs whose age $u$ and size satisfy $Y>2u$. Let $A$ be their $r$th largest age, set to zero if fewer than $r$ qualify. For $t>0$ their number of ages at least $t$ is Poisson with mean $d(2t)/2$. Taking the probability of exactly $r$ for a lower bound and the $r$th factorial moment for an upper bound gives
+\begin{equation}\label{eq:A}
+ c_-d(2t)^r\le\Pp(A\ge t)\le c_+ d(2t)^r,\quad
+ c_+=1/(2^r r!),\qquad c_-=e^{-m/2}c_+ .
+\end{equation}
+
+\paragraph{Condition only on the older arrivals}
+For $t=2^j$ with integer $j$, the event $E_j=\{t\le A<2t\}$ depends only on the past up to $-t$. On this event at time $-t$ at least $r$ ordered workloads are at least $2t$. To see this, track absolute server availability times up to $-t$. Each selected job finishes after time $t$ even if started immediately. If fewer than $r$ deadlines exceed $t$, that job replaces a minimum at most $t$ by a deadline greater than $t$. Other arrivals cannot reduce the number. We may start with a finite past containing the selected jobs, as in Section~\ref{sec:past}.
+
+For the next $t$ time units compare with $m$ idle servers and $r$ servers blocked until calendar time $t$. Monotonicity gives a lower bound on $w$. In that comparison, clip all absolute deadlines at $t$. Clipping commutes with the update for arrivals before zero, since updating a deadline $d$ at time $s$ gives $\max(d,s)+Y$ before clipping. The $r$ clipped deadlines at $t$ can be left untouched, even in a tie. Hence the positive part of the final clipped minimum at time zero is exactly $V(t)\wedge t$ for the fresh $m$-server system of Section~\ref{sec:critical}. By independence of $E_j$ and the input in $(-t,0)$,
+\[
+ \E[w\ind_{E_j}]\ge\Pp(E_j)\,\E[V(t)\wedge t].
+\]
+
+\paragraph{Summing disjoint events}
+With $\E[X;E]=\E[X\ind_E]$, use $\phi(2t)\le2\phi(t)$ and \eqref{eq:area} to obtain
+\[
+ \E[\phi(A);E_j]\le 2\phi(t)\Pp(E_j)
+ \le \frac{8}{c_0}\left(m\,\E[w;E_j]+D_1(t)\Pp(E_j)\right).
+\]
+On $E_j$ one has $D_1(t)\le D_1(A)$. Summing over $t=2^j\ge R$ for a power of two $R>0$ yields
+\begin{equation}\label{eq:dyad}
+ \E[\phi(A);A\ge R]\le \frac{8}{c_0}
+ \big(m\,\E[w;A\ge R]+\E[D_1(A);A\ge R]\big).
+\end{equation}
+If $\E w<\infty$, then $\E D_1(A)\le c_+\int_0^\infty d(t)^{r+1}\dd t<\infty$ by \eqref{eq:A} and \eqref{eq:pressuretail}. On the other hand, $\Pp(2A\ge x)\ge c_-d(x)^r$ by \eqref{eq:A}. Integrating with respect to $\dif\phi(x)$ from $2R$ to infinity gives
+\begin{equation}\label{eq:reverse}
+ c_- I_{2R}\le \E[(\phi(2A)-\phi(2R))^+]\le2\E[\phi(A);A\ge R].
+\end{equation}
+The integral over $[0,2R]$ is bounded by $m^r\phi(2R)$. Thus $I<\infty$. This proves necessity without a regularity assumption on $G$. Together with \eqref{eq:int} it proves the second line of \eqref{eq:test}.
+
+\section{Necessity by stationary balance}\label{sec:stationarycheck}
+We now prove necessity for both load regimes directly from the stationary recursion. The same inequalities will give the converse numerical bounds in Section~\ref{sec:reversecalc}. Throughout this section $v$ is stationary, $H_i(x)=\Pp(v_i>x)$, and $H_{k+1}=1$. We use the exponential occupation identity for the post-arrival vector $U$, a form of the Poisson arrival property~\cite{wolff}. For bounded measurable $g$,
+\[
+ \E\int_0^T g((U-s)^+)\dd s
+ =\int_0^\infty \E g((U-s)^+)e^{-s}\dd s
+ =\E g(v).
+\]
+For a bounded potential absolutely continuous along drainage paths, a bounded measurable upper estimate for its loss rate almost everywhere on these paths therefore bounds expected gap loss by its stationary expectation.
+
+\paragraph{Lower bounds for every ordered workload}
+For $0\le x<y$ the insertion gain in the first $i$ excesses above $x$ is at least
+\[
+ \big((Y-x)^+-(Y-y)^+\big)\ind_{\{v_{i+1}>y\}}-Y\ind_{\{w>x\}} .
+\]
+Indeed, when $w\le x$ and $v_{i+1}>y$, the new coordinate is at least $\min(Y,y)$. When $w>x$ the right side is nonpositive. In stationarity the expected gain equals the expected gap loss $\sum_{j\le i} H_j(x)$. To justify this even at infinite mean, truncate the sum of excesses before and after the full step at the same constant. Its truncated difference has mean zero and absolute value bounded by $Y+iT$. Dominated convergence gives balance. By independence and $F\le H_i$,
+\[
+ (i+a)H_i(x)\ge [d(x)-d(y)]H_{i+1}(y).
+\]
+For $d(x)>0$ take $d(y)=d(x)/2$ by continuity. Starting with $c_{k+1}=1$ and setting $c_i=c_{i+1}/[(i+a)2^{k-i+1}]$, descending induction gives
+\begin{equation}\label{eq:ranklow}
+ H_i(x)\ge c_i d(x)^{k-i+1}\qquad(1\le i\le k).
+\end{equation}
+
+\paragraph{Transferring integrability to the next server}
+Suppose $\E w<\infty$ and $1\le l<a$ is an integer. Choose $B,\theta>0$ with $0<\theta<1$ and $b=\E(Y\wedge B)>l(1+\theta)$. For a cutoff $K>0$ put $Z=v_{l+1}\wedge K$ and
+\[
+ f(v)=Z\sum_{i=1}^l\min(v_i,\theta Z).
+\]
+The bounded increasing function $f$ gains at least $(Z-(w+B)/\theta)(Y\wedge B)$ on insertion. If $w+B\le\theta Z$, the first $l$ capped terms gain at least $Y\wedge B$ in total, even at the old $Z$. Otherwise the lower bound is nonpositive. During drainage $Z$ and each capped coordinate fall at speed at most one. The loss rate is at most $l(1+\theta)Z$. By the occupation identity,
+\[
+ [b-l(1+\theta)]\E Z\le b(\E w+B)/\theta .
+\]
+Letting $K\uparrow\infty$ proves $\E v_{l+1}<\infty$. Integrating \eqref{eq:ranklow} yields $\int_0^\infty d(x)^{k-l}\dd x<\infty$. For $l=0$ the first rank already gives the result. Taking $l=\lfloor a\rfloor$ proves noninteger necessity.
+
+\subsection{The critical rank}\label{sec:criticalcheck}
+Now let $a=m$ be an integer and assume $\E w<\infty$. Write $V=\sum_{i=1}^m v_i$ and $z=v_{m+1}$. The preceding argument with $l=m-1$ gives $\E V<\infty$ and $\int d^{r+1}<\infty$. By \eqref{eq:iterate} at $\theta=1/2$, $H_{m+1}(x)\le d(x/2)^r+C F(x/2)$ with $C$ from Section~\ref{sec:gain}. Consequently
+\begin{equation}\label{eq:criticalerror}
+ J:=\E\int_0^z d(t/2)\dd t
+ \le 2\int_0^\infty d(x)^{r+1}\dd x+2Cm\E w<\infty .
+\end{equation}
+
+\paragraph{Recovering the scale from convexity}
+Fix $K>0$, set $Z=z\wedge K$, $b=\phi(Z)$, and use $h_b$ from Section~\ref{sec:lyap}. Consider the bounded potential $g=Z h_b(V\wedge K)$, defined as zero at $Z=0$. Along drainage $V$ falls at speed at most $m$. The partial derivative in $Z$ computed in Section~\ref{sec:lyap} is between $0$ and $V\wedge K$. Thus the expected gap loss is at most
+\[
+ \E[m Z h_b'(V)+(V\wedge K)] ,
+\]
+where the product with $Z$ is zero when $Z=0$. The derivative estimate holds almost everywhere along each path, using absolute continuity as before.
+
+If $V\le Z/2$ and $Z>0$, insertion raises $V\wedge K$ by at least $Y\wedge(Z/2)$ since the old minimum is replaced by $\min(w+Y,z)$. Also $Z$ cannot decrease. As $h_b$ is 1-Lipschitz, the conditional expected gain is at least
+\[
+ Z\E[h_b(V+Y)-h_b(V)\mid v]-Z d(Z/2).
+\]
+Convexity supplies $m Z h_b'(V)$ in the first term. When $V\le b/2$, the excess over the tangent is at least
+\[
+ \int_0^Y \min(t/b,1/2)\dd t\ge \tfrac14Y\min(Y/b,1).
+\]
+Its conditional expectation times $Z$ is at least $ZM(b)/4=b/4$. When $V>b/2$, the tangent bound alone suffices since $b/4-V/2<0$. Finally if $V>Z/2$ the gain is nonnegative, and $mZh_b'(V)+b/4\le(5m/2)V$ since $b\le mZ$. Thus in every case the conditional gain is at least
+\[
+ mZh_b'(V)+b/4-(5m/2)V-Z d(Z/2).
+\]
+Equate expected gain and loss and cancel the common derivative term. Since $Z d(Z/2)\le\int_0^z d(t/2)\dd t$, this gives $\E\phi(Z)\le(4+10m)\E V+4J$. Monotone convergence and \eqref{eq:ranklow} prove
+\[
+ c_{m+1} I\le \int_0^\infty H_{m+1}(t)\dd\phi(t)=\E\phi(z)<\infty.
+\]
+This proves the necessity of the second condition in \eqref{eq:test} directly from stationary balance.
+
+\section{Numerical evaluation}\label{sec:evalgroup}
+In this section we prove Theorem~2. We first suppose that the mean service time is known. In Section~\ref{sec:cdf} we show why this assumption can be dropped for both series.
+
+\subsection{The error in a finite sum}\label{sec:evaluate}
+For a threshold $t$, use $x=\lambda t$ in \eqref{eq:grid}. For the mean, write $A_n(H)=\int_0^H L_n(x)\dd x$, evaluated by the elementary formula in Section~\ref{sec:grid}. Let $B(H)$ denote the right side of \eqref{eq:non} or \eqref{eq:int} in the appropriate load regime, with upper estimates substituted for its integrals. Then
+\[
+ \frac{A_n(H)}{\lambda}\ \le\ \E W\ \le\
+ \frac{A_n(H)+H\delta_n+B(H)}{\lambda}.
+\]
+For a desired width $\eta>0$, choose $H$ making $B(H)<\lambda\eta/3$, then $n$ making $H\delta_n<\lambda\eta/3$. Reserve the remaining third for numerical errors.
+For the finite-sum rule let $e(X)=X/Q+X\delta_n$. Use $D_{n,Q}(H)+e(H)+B(H)$ in the upper numerator and $D_{n,Q}(H)$ in the lower. In \eqref{eq:non} also bound the strip \emph{inside} $B(H)$ by
+\[
+ \int_{\theta H}^H F(x)\dd x\le D_{n,Q}(H)+e(H)-D_{n,Q}(\theta H).
+\]
+In this way the quadrature error is included before multiplication by $q_H/(1-q_H)$. In \eqref{eq:int} any certified finite upper bound for $I$ suffices in $B_*$. Refine all parameters jointly using strict tests. A sufficiently large fixed $H$ works once $n,Q$ and precision are large.
+
+\paragraph{Which data suffice}
+Take $k$ known and $\lambda,a,t$ available to arbitrary accuracy. Supply expectations of bounded computable Lipschitz functions of $Y$ to arbitrary accuracy, with the function bounds and Lipschitz constants. For the two-sided mean bounds, specify the integer value of $a$ if it is an integer. Otherwise it suffices to know that $a$ is nonintegral, since refining the intervals for $a$ then determines $\lfloor a\rfloor$. We call this information the load class. The series themselves need no such information. The bounded expectations give
+\[
+ d(x)=a-\E(Y\wedge x),\qquad
+ M(b)=a-\E[Y(1-Y/b)^+]\quad (b>0).
+\]
+The remaining quantities are elementary or finite integrals of decreasing functions. For either integrand in \eqref{eq:test}, endpoint sums of mesh $h$ differ by at most $ha^r$ on every finite interval. Thus a computable finite $I$ supplies tail bounds by subtraction. Sections~\ref{sec:oracle} and~\ref{sec:critnum} reduce the service queries to $d$, given the load class and $I$ for two-sided mean bounds.
+
+\paragraph{Why this information is also necessary}
+Given a computable finite $\E w$ and a positive rational $H$, or an $H$ supplied by shrinking rational intervals, one can compute $U(H)=\E w-\E(w\wedge H)$ to any tolerance. Equation~\eqref{eq:pressuretail} controls the required integral for noninteger load. At integer load, for $R\ge H>0$ the two terms in \eqref{eq:dyad} satisfy
+\begin{align*}
+ \E[w;A\ge R]&\le H\Pp(A\ge R)+U(H),\\
+ \E[D_1(A);A\ge R]&\le D_1(H)\Pp(A\ge R)+c_+\int_H^\infty d(t)^{r+1}\dd t.
+\end{align*}
+Bound the last integral by \eqref{eq:pressuretail}. First increase $H$ and then the dyadic $R$ using \eqref{eq:A}. Equations~\eqref{eq:dyad}--\eqref{eq:reverse} give arbitrarily small certified tails for $I$. Thus, under the stated assumptions, a finite $\E W$ is computable if and only if $I$ is computable.
+
+\subsection{Evaluation from the integrated service tail}\label{sec:oracle}
+All the service information for the tail estimate can be obtained from $d$. For each nonnegative rational $x$, let an oracle return rational intervals containing $d(x)$ and shrinking to it as precision increases. This gives $a=d(0)$. Allow refinements when a denominator known to be positive is not yet separated from zero. Each interval returned must contain the true value. We allow an unavailable answer at early stages, provided the answers are eventually available and both endpoints converge to the true value. The same convention applies to $\lambda$ and $t$.
+
+\paragraph{One table and one stopping rule}
+Use $n$ arrivals, $h=n^{-2}$, $b=h/2$, $N=n^4$. At the service step of Section~\ref{sec:grid}, the probability that the rounded node $J$ is at least $ib$ is
+\[
+ u_i=\frac{d((i-1)b)-d(ib)}{b},\qquad 1\le i\le 2N.
+\]
+Indeed the conditional probability is the difference of the two excesses divided by $b$. With $u_0=1$, $u_{2N+1}=0$, the weight at $ib$ is $u_i-u_{i+1}$. These $2N+1$ queries include the integer arguments $0,\ldots,n$. Choose positive integers $q,h_0$ for $p_*$ separately by the strict test with $h_0$ in place of $h$ in Section~\ref{sec:rate}. With $\bar d_n=n^{-1}\sum_{j=0}^{n-1}d(j)$, a decreasing error bound from the same table is
+\begin{equation}\label{eq:scalarerr}
+ \widehat\delta_n=\min\left\{1,\
+ \frac{a/n+d(n)+\bar d_n/(1-\rho)}{p_*}+\frac{2+a}{n}\right\}.
+\end{equation}
+In fact $(y\wedge n)^2\le2\int_0^n(y-x)^+\dd x\le2\sum_{j=0}^{n-1}(y-j)^+$. Apply \eqref{eq:sn} and \eqref{eq:rate}. The averages decrease to zero since $d(j)\downarrow0$. This proves \eqref{eq:grid} with \eqref{eq:scalarerr} for the scheduled grid.
+
+\paragraph{Rounding and termination}
+The reachable workloads are rational. Arithmetic on intervals uses outward bounds, taking the extrema of all four endpoint products for multiplication. For a nonnegative $z$ enclosed by $[l,u]$, the elementary bounds $1+v\le e^v$ give, for $p\ge1$,
+\[
+ \big(\max(0,1-u/p)\big)^p
+ \ \le\ e^{-z}\ \le\ (1+\max(0,l)/p)^{-p}.
+\]
+Both converge to the target as $p\to\infty$ and the interval shrinks. For a fixed finite grid these operations give valid enclosures of vanishing width once all required inputs are available. This argument allows approximate weights whose naive differences might be negative.
+
+Enumerate the test indices, horizon and precision together. Accept only if the scalar test passes strictly and the upper tail bound minus the lower is below the requested tolerance. Some tuple succeeds by \eqref{eq:scalarerr}. For the mean series, take a rational lower endpoint for $S_n/\lambda$ within $1/n$ and running maxima with zero. Their increments are nonnegative rationals with sum $\E W$. The state count can be large and $p_*$ very small. We give no polynomial bound in the requested precision.
+
+\subsection{Both series from the service distribution}\label{sec:cdf}
+Write $G(z)=\Pp(S\le z)$ for the cumulative distribution function (CDF) of the service time in physical units. Suppose we are given shrinking rational intervals for $G$ at nonnegative rational arguments, for $\lambda$ and, in the case of the tail, for $t$. We show how to form both series without knowing $\E S$.
+
+\paragraph{Bounded service observations}
+For $q,x>0$ define $C(q,x)=\E[(qS)\wedge x]$. For rational $q,x$, using $h=x/m$ gives
+\[
+ 0\le C(q,x)-h\sum_{j=1}^m \bigl(1-G(jh/q)\bigr)\le h .
+\]
+This follows from the one-cell estimate in Section~\ref{sec:table}. At a grid point $u$ we use $1-G(u)=\Pp(S>u)$, which excludes any atom at $u$. At $q=0$ or $x=0$ set $C=0$. Given rational bounds on $\lambda$, replace a negative lower bound by zero. The resulting bounds give corresponding bounds on $C(\lambda,x)$ by monotonicity. They converge by bounded convergence at each fixed $x$. Interleave mesh and precision refinements, checking the total interval width. Each fixed finite sum admits arbitrarily small rounding error.
+
+\paragraph{A cancellation inside every finite table}
+Write $C(x)=C(\lambda,x)$. The grid of history length $n$ uses a service cutoff $R=n^2$. The integrated service tail for $Y\wedge R$ is exactly
+\[
+ d_R(x)=C(R)-C(\min(x,R))=d(\min(x,R))-d(R).
+\]
+Every service weight in Section~\ref{sec:oracle} uses differences of $d$ at nodes in $[0,R]$. The subtracted constant cancels. In particular replacing $d$ by $d_R$ in the weights leaves the finite table unchanged. This works even for an unbounded service law.
+
+\lead{Rational series.}For a fixed $t\ge0$, compute a rational lower endpoint $l_n$ of $L_n(\lambda t)$ within $1/n$ and put $p_0=0$, $p_n=\max(p_{n-1},l_n)$. Then
+\[
+ \Pp(W>t)=\sum_{n\ge1}(p_n-p_{n-1}).
+\]
+Doing the same with $S_n/\lambda$ from Section~\ref{sec:table} gives a rational series for $\E W$, including infinity. In particular, no observation of $t$ is needed for the mean.
+
+\paragraph{A finite list of queries for each term}
+One can prescribe the precision of every observation in advance. For each of the two series enumerate the pairs $(n,p)$ of history length $n\ge1$ and precision $p\ge0$. With $j=n-1$ assign the pair the index
+\[
+ i=\begin{cases}p^2+j,&j<p,\\ j^2+j+p,&j\ge p.\end{cases}
+\]
+For $\max(j,p)=m$ the indices thus run from $m^2$ to $(m+1)^2-1$, each exactly once. At precision $p$ use rate bounds from stages $0,\ldots,p$ and up to $p+1$ quadrature panels, intersecting valid enclosures. Let $h_i$ be the lower endpoint obtained for $L_n(\lambda t)$ or for $S_n/\lambda$, respectively. Use zero if the enclosure is unavailable. In either case put
+\[
+ A_0=0,\qquad A_{i+1}=\max(A_i,h_i),\qquad c_i=A_{i+1}-A_i .
+\]
+Each $h_i$ is a lower bound for the corresponding answer. For fixed $n$, the endpoints converge to the finite value in question as $p\to\infty$. The supremum over the pairs is therefore the desired probability or mean, by Section~\ref{sec:table}. Telescoping shows that $\sum_{i\ge0}c_i$ has this value, also when the mean is infinite.
+
+More explicitly, to compute the terms through index $i$ we first read the rate intervals through precision $i$. For each pair $(n,p)$ with index at most $i$, take the positive endpoints $q$ of the rate intervals through precision $p$. For each positive service node $x$ up to $R=n^2$ and $1\le m\le p+1$, include the values of $G(jx/(mq))$ at precision $p$ for $1\le j\le m$. These arguments are all positive. This finite list is determined before any value of $G$ is read and suffices for both series. For the probability we also use the intervals for $t$ through precision $i$.
+
+\subsection{One table for all waiting times}\label{sec:envelope}
+We now construct a table which can be used at every threshold without further observations of the service law. Assume that $d$ is given as in Section~\ref{sec:oracle}. If we are given $G$ and $\E S$, we obtain $d$ from $d(x)=\lambda\E S-C(x)$.
+
+\paragraph{The slope of the strict tail}
+Put $f(t)=\Pp(W>t)$. Conditional on the smallest normalized post-insertion workload $u$, the next wait exceeds $t\ge0$ with probability $1-e^{-(u-\lambda t)^+}$. This function is nonincreasing and $\lambda$-Lipschitz on the closed half-line. Averaging at stationarity gives
+\[
+ 0\le f(x)-f(y)\le \lambda(y-x)\qquad (0\le x\le y).
+\]
+This includes $x=0$. There may be a jump in the distribution function at zero. Also $f(t)\downarrow0$, since the stationary workload is finite almost surely.
+
+\paragraph{Choosing the rational samples}
+Fix a rational tolerance $\epsilon>0$. Obtain any positive rational upper bound $R$ for $\lambda$. Set $b=\epsilon/(4R)$ and $x_i=ib$. Search over the index $n\ge0$ and precision together for a certified upper observation $u_n$ of $f(x_n)$ strictly below $\epsilon/2$. Such an observation exists by tail decay. At every earlier node use the pointwise calculation to find a rational upper observation with $f(x_i)\le u_i<f(x_i)+\epsilon/4$.
+Store $R$, $\epsilon/2$ and the list of rational pairs $(x_i,u_i)$, $0\le i\le n$. Form
+\[
+ U_\epsilon(t)=\min\left(1,\ \min_{0\le i\le n}\{u_i+R(x_i-t)^+\}\right).
+\]
+For every $t\ge0$ simultaneously,
+\[
+ \max(0,U_\epsilon(t)-\epsilon/2)\le f(t)\le U_\epsilon(t)<f(t)+\epsilon/2 .
+\]
+
+Each term in the minimum dominates $f(t)$ by monotonicity to the right of $x_i$ and by the slope bound to its left. For $t\ge x_n$ the last upper observation proves the strict estimate. Otherwise use the node $x_i\le t<x_{i+1}$. Its contribution is $u_i<f(t)+\epsilon/4+Rb=f(t)+\epsilon/2$.
+
+\paragraph{Evaluation at a given time}
+The expression for $U_\epsilon$ is continuous and piecewise linear. Rational times permit exact evaluation. At an inexact time, refine the intervals for $U_\epsilon(t)$ until their width is less than $\epsilon/2$. If the result is $[l,u]$, return $[\max(0,l-\epsilon/2),u]$. This has width less than $\epsilon$. It works even at a breakpoint without deciding which of two adjacent intervals contains $t$. The same list works for every customer and every choice of server labels. This proves Theorem~2.\hfill$\square$
+
+\section{Numerical bounds for the mean}\label{sec:critnum}
+Suppose first that $a=m\ge1$ is an integer and $I$ is finite. Given $\lambda$, $d$ and shrinking rational intervals for $I$, we shall find bounds on $\E W$ of arbitrarily small width. It is convenient to work with the inverse of $\phi$ in this calculation.
+
+\paragraph{Computing the scale}
+Write $v(b)=b/M(b)$. For $b>0$ we have
+\[
+ M(b)=\frac{2}{b}\int_0^b d(t)\dd t-d(b).
+\]
+To see this, integrate $(y-t)^+$ up to $b$ separately for $y\le b$ and $y>b$. The resulting expression after subtraction is $y\min(y/b,1)$. For $h=b/q$ a sharper enclosure uses
+\[
+ M_q=\frac1q\sum_{j=0}^{q-1}\big[d(jh)+d((j+1)h)\big]-d(b),
+ \qquad 0\le M_q-M(b)\le\frac{b}{4q^2}.
+\]
+Indeed the trapezoidal rule for twice the integral of $(y-t)^+$ is exact except on the cell containing the kink. There its overestimate is $u(h-u)\le h^2/4$ if the kink lies $u$ from the left edge. Average and divide by $b$.
+
+For inexact $x\ge0$, first fix a nonnegative rational bracket of width below $\epsilon/3$. Refine both endpoint values of $d$ to width below $\epsilon/3$ each. Monotonicity and the 1-Lipschitz bound give width below $\epsilon$. Likewise fix $q$ before refining the trapezoid queries.
+
+Let $C$ and $\Lambda_m$ be as in \eqref{eq:gain}--\eqref{eq:auxbound}. Select a positive integer $b_0$ with $2\Lambda_m C M(b_0)<1/2$. This works eventually as $M(b_0)\to0$. Use $T_0=v(b_0)$ in the proof of \eqref{eq:int}. Since $\phi(T_0)=b_0$ and $\phi(T_0)/T_0=M(b_0)$, we may take
+\[
+ B_*=2\Lambda_m(2I+Cb_0).
+\]
+
+\paragraph{A finite test for the discarded part}
+Choose positive integers $b,H$ with $H/2>v(2b)$. Put $f(u)=d(v(u))^r$ and
+\[
+ R_b=I-\frac{1}{b}\sum_{j=1}^{b^2} f(j/b).
+\]
+The right sum lies below $\int_0^b f$, with error at most $a^r/b$. Thus $R_b\ge\int_b^\infty f$ and $R_b\to0$. Set $y=\phi(H/2)>2b$. Since $f$ decreases,
+\[
+ y f(y)\le2\int_{y/2}^y f(u)\dd u\le2R_b,\qquad
+ I_{H/2}\le R_b,\qquad \phi(H)/H\le M(b).
+\]
+Substitution into \eqref{eq:int} gives
+\[
+ U(H)\le\Lambda_m\big(6R_b+4CB_*M(b)\big).
+\]
+Increasing $b$ makes the right side arbitrarily small. For fixed $b$, a sufficiently large integer $H$ passes the strict test. With these fixed, \eqref{eq:table} gives a sufficiently precise capped mean. All searches can be interleaved, accepting a tuple only after a strict interval comparison. This proves termination without a separate input specifying how rapidly the integral converges.
+
+\subsection{Recovering the service integral from the mean}\label{sec:reversecalc}
+The stationary balance inequalities of Section~\ref{sec:stationarycheck} give a second way to recover $I$. Suppose we can enclose $\E w<\infty$ to any accuracy. Then we can enclose $U(A)=\E w-\E(w\wedge A)$ for every positive rational $A$, or one given by shrinking rational intervals, by \eqref{eq:table}. Fix any known finite $D\ge\E w$.
+
+Write $L_i^*(H)=\E(v_i-H)^+$, $C_s=a\sum_{j=0}^{s-1}a^j$ and $R_s=1/c_{k-s+1}$ with $c_i$ from \eqref{eq:ranklow}. For $0\le l<k$ and $H>0$, iterate \eqref{eq:rank} from $i=l+1$ with $\theta=1/2$. By Markov's inequality,
+\[
+ H_{l+1}(H)\le P_l(H):=d(H/2)^{k-l}+2C_{k-l}D/H.
+\]
+We may enlarge $R_s$ by using $k+a$ in place of each factor $i+a$ in the denominator of $c_i$.
+
+\paragraph{A shifted transfer bound}
+Fix an integer $0\le l<a$. Choose $B$ such that $b=a-d(B)>l$. If $l>0$, take $0<\theta\le1$ with $b>l(1+\theta)$. In the proof of Section~\ref{sec:stationarycheck} for this $l$, replace the cap by $Z=(v_{l+1}-H)^+\wedge K$ and keep the first $l$ coordinates unshifted. Since $Z\le v_{l+1}$ the same insertion estimate holds. On $v_{l+1}\le H$ the old potential vanishes, so we need the negative term only on $v_{l+1}>H$. The same loss bound applies. Balance followed by $K\uparrow\infty$ gives
+\[
+ [b-l(1+\theta)]L_{l+1}^*(H)
+ \le (b/\theta)\E[(w+B)\ind_{\{v_{l+1}>H\}}].
+\]
+For $0<A\le H$ split $w\le(w-A)^++A$. We have proved
+\begin{equation}\label{eq:transfercut}
+ L_{l+1}^*(H)\le Q_l(A,H):=
+ \frac{b[U(A)+(A+B)P_l(H)]}{\theta[b-l(1+\theta)]}.
+\end{equation}
+For $l=0$ use $Q_0(A,H)=U(A)$. In either case choose $A$ large first, then $H$ large, to make this bound as small as desired. Adding $U(A)$ to the fraction in \eqref{eq:transfercut} gives a single bound which also covers $l=0$.
+
+\paragraph{Noninteger load}
+Take $l=\lfloor a\rfloor$. Integrating \eqref{eq:ranklow} from $H$ gives
+\[
+ \int_H^\infty d(t)^{k-l}\dd t\le R_{k-l}Q_l(A,H).
+\]
+Thus a finite right sum for the integral up to $H$ and a search over the two cutoffs already give a two-sided algorithm for $I$. At integer load we will need \eqref{eq:transfercut} one rank earlier, at $l=m-1$.
+
+\subsection{The converse at integer load}\label{sec:reversecritical}
+Let $m=a$, $z=v_{m+1}$ and $V=\sum_{i\le m}v_i$. Take $Z=(z-H)^+\wedge K$ in the critical potential in Section~\ref{sec:criticalcheck}. Again $Z\le z$. The gain argument is unchanged on $z>H$. On $z\le H$ the old potential is zero. In the gap-loss calculation the term from differentiating $Z$ is needed only on $z>H$. Hence
+\[
+ \E\phi(Z)\le(4+10m)\E[V\ind_{\{z>H\}}]+4\E[Z d(Z/2)].
+\]
+For $Y_0>0$ the first expectation on the right is bounded by
+$m[L_m^*(Y_0)+Y_0P_m(H)]$. For the second,
+\[
+ Z d(Z/2)\le2mY_0\ind_{\{z>H\}}+(Z-2Y_0)^+d(Z/2).
+\]
+The remaining expected product is at most
+\begin{align*}
+ \int_{2Y_0}^\infty d(t/2)H_{m+1}(t)\dd t
+ &\le2\int_{Y_0}^\infty [d(x)^{r+1}+mC_r F(x)]\dd x\\
+ &\le2(R_{r+1}+m C_r)L_m^*(Y_0).
+\end{align*}
+Use Tonelli and monotonicity for the first bound, the half-scale rank estimate for the next, and \eqref{eq:ranklow} and $w\le v_m$ for the last.
+
+\paragraph{From the shifted scale to the test integral}
+Let $K\uparrow\infty$. Write $v(b)=b/M(b)$. If $b>\phi(2H)$ then $v(b)>2H$ and $v(b/2)\le v(b)/2$. Thus $H+v(b/2)<v(b)$. By \eqref{eq:ranklow},
+\[
+ \int_{\phi(2H)}^\infty d(v(b))^r\dd b
+ \le R_r\int_0^\infty \Pp(z>H+v(b/2))\dd b
+ =2 R_r\E\phi((z-H)^+).
+\]
+Combining the bounds, the discarded integral is at most
+\begin{align*}
+ 2R_r\big[ &\big((4+10m)m+8(R_{r+1}+m C_r)\big)Q_{m-1}(A,Y_0)\\
+ &+\big((4+10m)m+8m\big)Y_0P_m(H)\big].
+\end{align*}
+First choose $A$, then $Y_0\ge A$, then $H$ to make this small. For a rational integration endpoint $b_1$ take $H=v(b_1)/2$, which grows without bound with $b_1$. Right and left sums up to $b_1$ differ by at most the mesh times $a^r$. All fixed finite calculations admit shrinking enclosures by Section~\ref{sec:critnum}. Searching jointly and accepting strict inequalities proves the converse for any prescribed tolerance.
+
+\subsection{The case of an infinite mean}\label{sec:extended}
+We can pass between $I$ and $\E W$ even when we do not know whether they are finite. We suppose that the load class is given as in Section~\ref{sec:evaluate}.
+
+\paragraph{The meaning of precision at infinity}
+Use the strictly increasing continuous coordinate
+\[
+ J(x)=1-\frac{1}{1+x}\quad (0\le x<\infty),\qquad J(\infty)=1 .
+\]
+An enclosure $[l,u]\subset[0,1]$ in this coordinate gives the original endpoints $l/(1-l)$ and $u/(1-u)$, with the value infinity at one. Once $u<1$, further refinement yields arbitrarily small absolute error in the original units. At infinity, the lower endpoint eventually exceeds any finite target in original units.
+
+\lead{Uniform numerical equivalence.}Given the rate, $d$, the server count and the load class, shrinking rational intervals for $J(I)$ give shrinking rational intervals for $J(\E W)$ and conversely. Both procedures work on the entire extended interval, without a prior decision about finiteness.
+
+\paragraph{Proof by a finite observation test}
+Write $X$ for the source and $Y$ for the target in either direction. Three facts have already been proved.
+\begin{enumerate}
+\item $X$ and $Y$ are finite together by \eqref{eq:test}.
+\item For finite $X$, its ordinary numerical value gives the ordinary value of $Y$ by Sections~\ref{sec:evaluate}--\ref{sec:reversecritical}.
+\item We can generate rational lower estimates $b_n\ge0$ tending to $Y$ without using $X$. For the wait use the running maxima in Section~\ref{sec:oracle}. For $I$ use right sums on $[0,n]$ with mesh $1/n$ and rational lower rounding to within $1/n$, clipped at zero. The error on the finite interval is at most $(a^r+1)/n$, since the integrand decreases from at most $a^r$. The integrals over those intervals increase to $I$, including when $I$ is infinite.
+\end{enumerate}
+
+At precision $n$ intersect any available interval for $J(X)$ with $[0,1]$. If it is unavailable or still contains one, use $[J(b_n),1]$ for the answer. Otherwise $X$ is finite. Apply $z\mapsto 1/(1-z)-1$ to the endpoints, refining the input as often as needed in the calculation for finite $X$. An interval for $Y$ of width less than $2^{-n}$ then gives one for $J(Y)$ of at most the same width, since $J$ is 1-Lipschitz.
+
+For finite $X$, the strict test eventually always succeeds. The finite-case intervals therefore converge. For infinite $X$, the test never succeeds and $J(b_n)\to1$. Every valid interval contains the target in both cases. Searching until its width is below the requested tolerance terminates. This statement does not give a procedure for deciding equality to one.
+
+\subsection{Bounded services and a known second moment}\label{sec:bounded}
+We continue to assume that $k$, $\lambda$ and $d$ are given. We first give a tail estimate which holds for all service distributions. A known bound on the service times then allows us to compute the mean without the load class or the value of $I$.
+
+\paragraph{Three exact service values}
+The $i=k$ case of \eqref{eq:rank}, with $x=y+h$, yields
+\[
+ kF(y+h)\le d(h)+aF(y)\qquad(y,h\ge0).
+\]
+Indeed the proof of that inequality works directly with the split at $w=y$, including the two endpoints. Also $F(0)\le a/k=\rho$ by mean occupancy. Fix $x\ge0$, let $j\ge1$ and put $h=x/j$. Starting with $u_0=\rho$, compute $u_{l+1}=(d(h)+a u_l)/k$. Combining this recursion with \eqref{eq:ranklow} gives
+\[
+ c_1 d(x)^k\le F(x)\le \min(\rho,u_j).
+\]
+Only $d(0),d(h),d(x)$ occur. Inexact arguments can require several rational endpoint queries. A common lower constant is obtained by replacing each factor $i+a$ in the denominator of $c_1$ by $k+a$. For $Y\le h$ almost surely, $u_j=\rho^{j+1}$. In the two-server example with $\lambda=1$ and service $1/2$, the ten-step calculation at $x=5$ gives $\Pp(W>5)\le4^{-11}<10^{-6}$.
+
+\paragraph{A finite-mean calculation with no load classification}
+Suppose $S\le R$ almost surely for a known rational $R$. Take an upper bound $r_0$ for $\lambda$. Now $d(x)=0$ for $x\ge r_0R$. We may take $i=k$ in the proof of \eqref{eq:non}, independent of whether the load is an integer. Choose $\rho<\theta<1$ and $H$ with $(1-\theta)H>r_0R$. In the one-step inequality for $kF(y+h)$ put $y=\theta x$ and $h=(1-\theta)x$ for $x\ge H$. Integration just as in \eqref{eq:non} gives
+\[
+ U(H)\le \frac{\rho}{\theta-\rho}\int_{\theta H}^{H}F(x)\dd x .
+\]
+This proves finiteness, and the bound tends to zero. Section~\ref{sec:evaluate} specifies the finite-sum strip error. Only strict comparisons are needed to select $\theta,H$ and to stop. The same choice $i=k$ works whenever effective upper bounds tending to zero are available for the discarded part of $\int d(x)\dd x$. One then retains the corresponding first term in \eqref{eq:non}. This calculation explains why a known support bound suffices for two-sided answers without specifying a load case or the value of $I$.
+
+A known finite \emph{value} of $\E S^2$ also suffices without the classification. Tonelli gives $\int_0^\infty d(x)\dd x=\lambda^2\E S^2/2$. Subtract lower rectangle sums to control its tail, then use $i=k$ as above. Finiteness of the second moment alone supplies no numerical value.
+
+\section{What can be inferred from finite observations?}\label{sec:cdflimit}
+The series in Section~\ref{sec:cdf} use only CDF observations and the arrival rate. We first ask whether those observations suffice for an upper bound. In this calculation the load may vary while $\lambda$ and $k$ remain fixed.
+
+\lead{Observations of the distribution function.}Fix any stable law with unbounded support and any finite set of exact values of its distribution function. Among compatible stable laws of bounded support, the least upper bounds are
+\[
+ \sup\Pp(W>t)=1,\qquad
+ \sup\E(W\wedge H)=H,\qquad \sup\E W=\infty
+\]
+for every fixed $t\ge0$ and $H>0$. With finite-precision CDF observations, the same obstruction can occur at every reference law, even a deterministic one.
+
+\paragraph{From high load to large delays}
+A normalized post-insertion minimum $u$ gives a conditional probability $e^{-(u-x)^+}$ of waiting at most $x$ after the next gap. This is at most $e^x e^{-u}$. Also $k\ind_{\{w>0\}}\le B\le k-1+\ind_{\{w>0\}}$ and $\E B=a$. Consequently
+\[
+ 1-\Pp(W>t)\le e^{\lambda t}(k-a),\qquad \Pp(W>t)\le a/k.
+\]
+Thus approaching load $k$ pushes the whole tail uniformly towards one on every fixed bounded time interval.
+
+\paragraph{Preserving the observations}
+For exact queries choose $R$ above all queried arguments. If $p=\Pp(S>R)>0$, replace the entire tail beyond $R$ by one atom of mass $p$ at
+\[
+ z=\frac{a'/\lambda-\E[S\ind_{\{S\le R\}}]}{p},\qquad a<a'<k .
+\]
+Then $z>R$, the CDF through $R$ is unchanged and the new load is $a'$. Let $a'\uparrow k$. The first supremum follows. The others follow by $H\Pp(W>H)\le\E(W\wedge H)\le\E W$, taking $H$ arbitrarily large for the last one. Every comparison law has a finite mean wait.
+
+For interval queries, truncate the original service so that the discarded probability is arbitrarily small, then mix in a sufficiently small positive mass at a large point chosen to attain $a'$. This works at every reference law and changes the CDF uniformly by arbitrarily little. To see the precise obstruction, at requested accuracy $2^{-n}$ put the reference CDF value in its dyadic cell of length $2^{-n-2}$ and pad by one cell on each side. The width is below $2^{-n}$. A finite record has a positive minimum padding, so the alternative law can reuse every recorded interval and refine freely elsewhere. This also covers adaptive choices of the queries.
+
+\subsection{Equal loads and arbitrarily different means}\label{sec:prefix}
+The need for additional information can be seen without invoking computability theory. The obstruction already holds among service laws with finite second moments, if no bound on that moment is supplied.
+
+\lead{Finite observations.}Fix $k\ge2$ and $\lambda=1/3$. There is one service law of load $1/2$ and finite variance such that, for every $R,L>0$ and $\eta>0$, a bounded service law of the same load agrees with its CDF and $d$ on $[0,R]$, has stationary tail within $\eta$ of the original tail at every threshold, and has finite $\E W>L$.
+
+\paragraph{Matching all short observations}
+Use the Pareto reference law $\Pp(S>s)=s^{-3}$ for $s\ge1$. Its mean is $3/2$, its second moment is $3$, and $d(T)>0$ at every finite $T$. Choose positive integers satisfying the strict test in Section~\ref{sec:rate} and a finite table with $\widehat\delta_n<\eta$. Choose $T$ strictly above $R$, $\lambda R$ and every normalized argument of $d$ used in these calculations.
+
+Write $p=\Pp(Y>T)$ and $e=d(T)>0$. For any sufficiently large $B$, keep the service law unchanged on $Y\le T$. Replace all remaining mass by
+\[
+ p-e/B\ \text{ at }T,\qquad e/B\ \text{ at }T+B
+\]
+in normalized units. These masses are nonnegative and carry the same total work $pT+e$ as the removed part. The CDF in physical units agrees below $T/\lambda$. For $0\le x\le T$ the replaced contribution to $d(x)$ is still $p(T-x)+e$. In particular both laws give exactly the same finite table, scalar test and error. The two stationary probabilities lie in the same interval of width less than $\eta$ for every threshold.
+
+\paragraph{Making the mean arbitrarily large}
+Write $d_B$ for the modified integrated tail. The mass at $T+B$ alone gives $d_B(x)\ge e/2$ for $0\le x\le B/2$. The lower bound \eqref{eq:ranklow} at the first rank has a constant depending only on load and server count. Hence
+\[
+ \lambda\,\E W_B\ \ge\ c_1\int_0^\infty d_B(x)^k\dd x
+ \ \ge\ c_1\,\frac B2\left(\frac e2\right)^k .
+\]
+This diverges with $B$ although every modified law has bounded support. Each mean is finite by \eqref{eq:test}. A rule returning a finite upper bound after finitely many exact CDF and $d$ queries on the reference law would return the same answer on a modified law matching the entire transcript. This applies also to adaptive queries. Taking $L$ larger than that answer contradicts the bound.
+
+\subsection{When do finite observations decide finiteness?}\label{sec:local}
+Gupta, Harchol-Balter, Dai and Zwart~\cite[Section 5]{gupta} discuss how convergence of waiting time distributions can fail to give convergence of the means. Here we retain the exact values of finitely many observations and keep the load fixed. At a fixed service law call a finite set of exact observations \emph{decisive} if every admissible law with the same rate, load and answers agrees on whether $\E W<\infty$. The permitted observations are values of the physical service CDF and of $d$ at nonnegative arguments.
+
+\lead{Local criterion.}A decisive finite set exists at a service law if and only if its support is bounded up to a null set. At any unbounded law, the same observations are compatible with arbitrarily large finite means and with an infinite mean. In both cases the stationary waiting probabilities can be kept uniformly as close as desired to those of the given law.
+
+\paragraph{The bounded case}
+If $Y\le T$ almost surely, the one exact observation $d(T)=0$ forces $Y\le T$ almost surely at every matching law. Thus all their waiting means are finite. A sufficiently large integer $T$ works. An approximate value near zero does not establish this equality.
+
+\paragraph{One mixture with an infinite mean}
+Now fix any unbounded law. Its $d(T)$ is strictly positive at every finite $T$. Choose $T$ beyond the finite observations and a sufficiently accurate finite table as in Section~\ref{sec:prefix}. Use the same replacements at $T$ and $T+B$. For each $i\ge0$ let $w_i=2^{-i-1}$, and choose a permitted $B_i$ so large that
+\[
+  \frac{B_i}{2}\big(w_i d(T)/2\big)^k>i.
+\]
+Let $G_i$ be the resulting bounded physical service law. Draw each job independently from $G_*=\sum_i w_i G_i$. Linearity of service expectations and Tonelli give the same load, CDF on the observed range and integrated tail up to $T$. For every $i$ and $0\le x\le B_i/2$,
+\[
+ d_*(x)=\sum_j w_j d_j(x)\ \ge\ w_i d_i(x)\ \ge\ w_i d(T)/2 .
+\]
+Thus $\int_0^\infty d_*(x)^k\dd x>i$ for every $i$. By \eqref{eq:ranklow} the stationary mean for $G_*$ is infinite. This step uses no linearity of the stationary law in the service distribution.
+
+A single sufficiently distant replacement gives a bounded law with arbitrarily large finite waiting mean. All these systems have the same finite table and error, proving the uniform assertion. The argument works at every load with unbounded service support, including positive integer loads. It shows why the positive series and the criterion in \eqref{eq:test} must be distinguished from an algorithm that halts with a yes or no answer after finitely many observations.
+
+\subsection{Approximate observations}\label{sec:robust}
+In Section~\ref{sec:local} the observed values were exact. We now allow a small error, even if the functions are observed on the whole half-line.
+
+\lead{Uniform perturbations.}Fix any stable queue of positive load, even one with deterministic services. Given $\eta,L>0$, there are two service laws at the same rate and load, one bounded with finite $\E W>L$ and the other with infinite mean wait. For each law, the changes in $G(s)$, $d(x)$ and $F(x)$ are all smaller than $\eta$ uniformly in their arguments.
+
+\paragraph{Finite precision controls the whole waiting tail}
+Fix a reference queue. For every $\epsilon>0$, finitely many nonnegative rational arguments of $d$ and a positive tolerance suffice to guarantee that a second queue at the same rate is stable and has $\sup_{x\ge0}|F'(x)-F(x)|<\epsilon$, where the prime denotes the second queue.
+
+To see this, fix a pair of positive integers satisfying the strict test in \eqref{eq:D}. Choose the table in \eqref{eq:scalarerr} with error below $\epsilon/4$. The strict inequality in the test, stability and an error below $\epsilon/3$ persist in a sufficiently small neighborhood of these finite service values by continuity. If each queried value changes by at most $\gamma$, each service weight changes by at most $4\gamma/b$ by the differencing rule in Section~\ref{sec:oracle}. A single service average of a function valued in $[0,1]$ therefore changes by at most $(2N+1)4\gamma/b$. Averaging over the unchanged gaps does not amplify a uniform error. Iterating through $n$ arrivals bounds the change in the table by $4n(2N+1)\gamma/b$ simultaneously at every threshold. Take this below $\epsilon/3$ and add the two table errors. For approximate weights we may project each service average onto $[0,1]$. This leaves the exact average unchanged and cannot increase the error.
+
+\paragraph{The mean can change without bound}
+Mix the original law with a positive fraction $p$ of any unbounded law of the same mean, for instance an exponential law. Sample independently for each job. This changes the CDF by at most $p$ and $d$ by at most $pa$. Choose $p$ small enough that both changes are below $\eta/2$ and the preceding tail result gives an error below $\eta/2$. Call this unbounded intermediate law $D$.
+
+Apply Section~\ref{sec:local} to $D$ with tail tolerance $\eta/2$. Require agreement on a sufficiently large interval $[0,R]$ that $1-G_D(R)$ and $d_D(R)$ are below $\eta/2$. Beyond $R$, monotonicity and the common endpoint values give the same bounds on the respective changes. Adding the two errors proves the assertion. Thus an exact support promise conveys information that no positive uniform tolerance on these functions can replace.
+
+\subsection{A finite mean which is not computable}\label{sec:limit}
+Even if the load and all service CDF values at rational arguments are given exactly, a finite mean wait need not be a computable real. We give one service law for each $k\ge2$ with $\lambda=1$ and $a=1/2$. Here computability of a real means that an algorithm can approximate it within $2^{-j}$ for every input $j$.
+
+\paragraph{A discrete law with exact finite queries}
+Use a computable bijection $n\leftrightarrow(e,t)$ of nonnegative integers with pairs of such integers, for example Cantor pairing. Fix a standard enumeration of programs run on empty input. Say $n$ is active if program $e$ first halts at step $t$. This is decidable for each $n$ by finite simulation. Put
+\[
+ B_n=2^n,\qquad b_n=4^{-n-1},\qquad M_n=2^{n+3},\qquad H_n=M_n^k .
+\]
+Begin with mass $2/3$ at zero and mass $b_n$ at $B_n$ for every $n$. The latter masses sum to $1/3$ and contribute mean $1/2$. In each active block move mass $p_n$ to $H_n$ and mass $q_n$ to $B_n/2$, both taken from $B_n$, where
+\[
+ p_n=\frac{2^{-e}}{M_n^{k+1}},\qquad q_n=\frac{2p_n(H_n-B_n)}{B_n}.
+\]
+This preserves mass and mean in every block, and $p_n+q_n\le 2p_nH_n/B_n\le b_n$. Only finitely many blocks have $B_n/2\le x$ for fixed $x$. Thus the CDF and $d(x)$ are exactly computable at rational $x$ using finite simulations and geometric sums. The omitted block mass bounds the error for bounded expectations after multiplying by the function bound.
+
+\paragraph{The mean is finite but no algorithm computes it}
+The $L^k(0,\infty)$ norm of $x\mapsto p(H-x)^+$ is at most $pH^{1+1/k}$. By the triangle inequality and at most one active index per program,
+\[
+ \|d\|_k\le\sum_{n\ge0} b_n B_n^{1+1/k}
+       +\sum_{n\ {\rm active}}p_n H_n^{1+1/k}
+ \le\sum_{n\ge0} b_n B_n^{1+1/k}+\sum_{e\ge0}2^{-e}<\infty .
+\]
+Thus $\E w<\infty$ by \eqref{eq:non}. For an active $n$, at least $k$ arrivals from its labelled $H_n$ atom in $(-H_n/2,0)$ force $w\ge H_n/2$. Their Poisson mean is $x_n=2^{-e}/(2M_n)$. For every $X\le H_n/4$ this gives
+\[
+ U(X)\ge (H_n/4)e^{-x_n}x_n^k/k!\ \ge\ 2^{-ek}/(2^{k+3}k!).
+\]
+If $\E w$ were computable, the capped-mean calculation would let us find for each $e$ an integer $X$ with $U(X)$ strictly smaller than this positive number. All possible halting times for $e$ would then lie among the finitely many indices with $H_n<4X$. Testing them would decide the halting problem on empty input. Such a decision would also decide halting on arbitrary input, since the input can be included in the program. A program which on input $e$ loops if program $e$ is predicted to halt on $e$, and halts otherwise, contradicts that prediction at its own index. The nonnegative series remains valid for this law.
+
+Even a universal decision of finiteness is impossible. In the construction replace $2^{-e}$ by $1$ and activate block $n$ if one fixed program has not halted by step $n$. Halting gives finitely many modified blocks and a finite mean. Otherwise the disjoint intervals $[H_n/4,H_n/2)$ each contribute at least $1/(2^{k+3}k!)$ to $\int F$ by the same Poisson bound. The mean is infinite.
+
+\section{Lower bounds from one value of the service distribution}\label{sec:first}
+If fewer than $k$ customers have arrived at an initially empty queue, at least one server is free. Consequently $L_1,\ldots,L_{k-1}$ vanish identically. A single value of $G$ at a rational $q$ above the threshold gives a positive first term once the observations certify $t<q$, $G(q)<1$ and $\lambda>0$. The calculation does not enumerate any workload states.
+
+\paragraph{Bounds for the delay and the mean}
+Choose any rational $q>0$ in physical time. Use a lower rate bound $0\le l\le\lambda$, an upper threshold bound $u\ge t$ and an upper CDF bound $v\ge G(q)$. Put
+\[
+ D_k=(2k)^k 2^{k(k+1)/2},\qquad
+ B(u)=\frac{\big[l(q-u)^+(1-v)^+\big]^k}{D_k}.
+\]
+The bounds $l,u,v$ can all be taken rational. If any is unavailable at the chosen precision, use zero for the affected bound.
+\[
+ B(u)\le \Pp(W>t),\qquad \frac q2 B(q/2)\le \E W .
+\]
+Indeed, on $S>q$ the excess over $\lambda t$ is at least $\lambda(q-t)^+$. Hence
+\[
+ d(\lambda t)\ge\lambda(q-t)^+(1-G(q))\ge l(q-u)^+(1-v)^+.
+\]
+At rank one, \eqref{eq:ranklow} gives $F(\lambda t)\ge c_1 d(\lambda t)^k$. Each factor $i+a$ in $c_1^{-1}$ is at most $2k$, and the powers of two contribute $2^{1+2+\cdots+k}$. Thus $c_1^{-1}\le D_k$. Applying the resulting bound at $q/2$ and using $W\ge(q/2)\ind_{\{W>q/2\}}$ proves the second claim.
+
+\paragraph{How to include the bound in the series}
+Let $z$ be either lower bound and let $A_n$ be the running maximum for the corresponding series in Section~\ref{sec:cdf}. Put $R_0=0$ and $R_{n+1}=\max(z,A_n)$. The first increment is $z$, and the subsequent increments are nonnegative. Since $z$ is a lower bound, $R_n$ has the same limit as $A_n$, even when the limit is infinite. Thus the series $\sum_{n\ge0}(R_{n+1}-R_n)$ still has the required sum.
+
+\paragraph{An example with an atom at zero}
+Take $k=2$, $\lambda=1/2$ and $S$ equally likely to be $0$ or $2$. The load is $1/2$. Take $q=1$. Then $G(1)=1/2$, $D_2=128$ and
+\[
+ B(0)=\frac{(1/4)^2}{128}=\frac1{2048},\qquad
+ \frac12B(1/2)=\frac{(1/8)^2}{256}=\frac1{16384}.
+\]
+These are certified lower estimates. Their validity needs only stability, the rate and the single CDF value, so they also hold for other stable laws with the same observations.
+
+\section{Two servers with deterministic service}\label{sec:example}
+Take $\lambda=1$, $k=2$ and deterministic service $s=1/2$. In this case one can use every second arrival to calculate the delay, as in the classical reduction for the $M/D/k$ queue~\cite[Section 2]{janssen}. All jobs finish in start order. If $a_i$ and $b_i$ are arrival and start times, then $b_i=\max(a_i,b_{i-2}+s)$ after the first two jobs. Iteration from an empty past gives
+\[
+ W=\sup_{j\ge1}(js-\Gamma_{2j})^+ ,
+\]
+where $\Gamma_i$ is the age of the $i$th most recent arrival. Equivalently, writing $N(u)$ for the number of arrivals of age at most $u$, the event $W>x$ occurs if some $j$ with $js>x$ has $N(js-x)\ge2j$, up to null events at fixed times.
+
+\paragraph{A finite Poisson calculation}
+Keep only $j\le n$ and call the resulting maximum $W_n^*$. Put $p_i=e^{-s}s^i/i!$. Given count $i<2j$ at the $j$th check, let $P_j(i)$ be the chance of no crossing at any subsequent check through $n$. Independent increments give
+\[
+ P_n(i)=1\quad(i<2n),\qquad
+ P_j(i)=\sum_{l=0}^{2j+1-i}p_l P_{j+1}(i+l)\quad(0\le i<2j).
+\]
+For $(j-1)s\le x<js$ the first check is at $js-x$. Its count has a Poisson law with that mean. Integrating the probability of no crossing uses
+$\int_0^s e^{-t}t^i/i!\dd t=1-\sum_{l=0}^i p_l$. Consequently
+\begin{align*}
+ \Pp(W_n^*>0)&=1-\sum_{i=0}^1 p_i P_1(i),\\
+ \E W_n^*&=ns-\sum_{j=1}^n\sum_{i=0}^{2j-1}
+      \left(1-\sum_{l=0}^i p_l\right)P_j(i).
+\end{align*}
+
+\paragraph{Certified intervals}
+The omitted $j$th crossing has probability at most $\Pp(N(js)\ge2j)\le(e^{3/2}/16)^j$ by the exponential Markov inequality with parameter $\log 4$. Use $q=9/32>e^{3/2}/16$. The probability and mean errors are at most $\sum_{j>n}q^j$ and $s\sum_{j>n}j q^j$, respectively. At $n=24$ these are below $2.35\cdot10^{-14}$ and $2.99\cdot10^{-13}$. Using the degree 31 and 32 alternating Taylor sums to enclose $e^{-1/2}$ in the finite calculation, with outward bounds in each product, gives
+\begin{align*}
+ 0.0965444995178&<\Pp(W>0)<0.0965444995179,\\
+ 0.0189703336547&<\E W<0.0189703336551 .
+\end{align*}
+For general service times, customers can finish in a different order from the one in which they start. This is why the reduction to every second arrival is specific to the present example.
+
+\subsection{A formula in terms of a single root}\label{sec:root}
+The classical waiting time transform for the $M/D/2$ queue gives both quantities in terms of a single root. We derive it directly from the two workloads. Let the physical service be $b\ge0$, $s=\lambda b<2$, and write the normalized stationary workloads as $w\le z$. The bound $z\le w+s$ holds from empty and is preserved by each step. It carries over to the limit. The two coordinates immediately after insertion are therefore $z,w+s$ in that order. Write $p=\Pp(w>0)$. Mean occupancy gives $\Pp(z>0)=s-p$.
+
+\paragraph{Eliminating the second coordinate}
+Put $L_1(x)=\E e^{-xw}$ and $L_2(x)=\E e^{-xz}$ for $x\ge0$. If $u\ge0$, $T$ has unit exponential law and $V=(u-T)^+$, direct integration gives
+\[
+ (x-1)\E e^{-xV}+x\Pp(V>0)=x-e^{-xu}.
+\]
+This holds also at $x=1$. Apply it to $u=z$ and $u=w+s$ and use stationarity to obtain
+\begin{align*}
+ (x-1)L_1(x)+xp &=x-L_2(x),\\
+ (x-1)L_2(x)+x(s-p)&=x-e^{-xs}L_1(x).
+\end{align*}
+Elimination gives
+\[
+ [(x-1)^2-e^{-xs}]L_1(x)=x[(x-1)(1-p)-(1-s+p)] .
+\]
+There is a unique $c>0$ with $c^2=e^{-(1+c)s}$ by monotonicity. At $x=1+c$ the transform is bounded, so the numerator must vanish. Expanding the identity at zero to second order gives the mean by $\lim_{x\downarrow0}(1-L_1(x))/x=\E w$, valid by monotone convergence. Thus
+\[
+ p=\frac{c+s-1}{1+c},\qquad \E W=\frac{s^2/2-p}{\lambda(2-s)} .
+\]
+For $0<s<2$ this gives $1-p=(2-s)/(1+c)$, the no-delay formula in Janssen and van Leeuwaarden~\cite[eqs.~(5) and (6)]{janssen} with two servers, their arrival rate equal to $s$ and their nontrivial root equal to $-c$. For $s=0$ we have $c=1$ and $W=0$. In all cases $L_1(0)=1$. At $x=1+c$, the ratio extends continuously with value $x(1-p)/(2c+sc^2)$ by differentiation. No other positive singularity exists since $e^{-xs/2}\ge1-xs/2>1-x$ for $0<x\le1$.
+
+\paragraph{Numerical values}
+For $s=1/2$ we have
+\[
+ 0.66029206662580291<c<0.66029206662580292.
+\]
+To see this, at either endpoint take $u=-(1+c)/2$. Bound $e^u$ by $\sum_{j=0}^{20}u^j/j!$ with error at most $22|u|^{21}/(21\cdot21!)$ by a geometric comparison. Rational arithmetic gives opposite signs for $c^2-e^u$. At $\lambda=1$ substitution gives
+\begin{align*}
+ 0.096544499517824&<\Pp(W>0)<0.096544499517825,\\
+ 0.018970333654783&<\E W<0.018970333654784.
+\end{align*}
+One can also obtain the mean without differentiating the transform. Since the service is bounded, Section~\ref{sec:bounded} gives $\E w<\infty$, and $z\le w+s$. Balance of the first coordinate gives $\E(z-w)=p$. For the sum of squared workloads the expected gain is $2s\E w+s^2$, and the expected loss is $2\E(w+z)$ by the exponential gap identity in Section~\ref{sec:rate}. Both are integrable, so stationarity equates them by truncation. Thus $(2-s)\E w+\E(z-w)=s^2/2$, giving the same expression for the mean. For the workload identity see Brumelle~\cite{br1,br2}.
+
+For rational $0\le s<2$, bisect $[0,1]$ using the nonincreasing function $g(c)=e^{-(1+c)s/2}$. Approximate its square root by a degree $n$ Taylor sum, clip to $[0,1]$ and square. The error is at most $e_n=4/(n+1)!$. At midpoint $m$, if the approximation is at most $m$, intersect with $[0,m+e_n]$. Otherwise intersect with $[m-e_n,1]$. Monotonicity preserves the root and after $n$ steps the width is at most $2^{-n}+2e_n$.
+
+\section{Pareto service times}\label{sec:example2}
+Take $Y$ Pareto with $\Pp(Y>y)=(y_0/y)^\alpha$ for $y\ge y_0$, where $1<\alpha<2$ and $y_0=a(\alpha-1)/\alpha$. This keeps the load fixed at $a$ and gives $\E Y^2=\infty$. For $x,b\ge y_0$,
+\begin{align*}
+ d(x)&=\frac{y_0^\alpha}{\alpha-1}x^{1-\alpha},\\
+ M(b)&=\frac{\alpha y_0^\alpha}{2-\alpha}\,
+       \frac{b^{2-\alpha}-y_0^{2-\alpha}}{b}
+       +\frac{\alpha y_0^\alpha}{\alpha-1}b^{1-\alpha}.
+\end{align*}
+The second formula follows by splitting at $b$. Thus $b/M(b)$ is bounded above and below by positive multiples of $b^\alpha$ for large $b$. The convergence tests in \eqref{eq:test} reduce to
+\[
+ \E W<\infty\quad\Longleftrightarrow\quad
+ \begin{cases}
+ r(\alpha-1)>1,&a\notin\mathbb Z,\\
+ r\alpha(\alpha-1)>1,&a\in\mathbb Z.
+ \end{cases}
+\]
+Equality gives divergence in both cases. The explicit powers also bound the discarded integrals by direct integration. For $k=2$ and $a=1$, the cutoff is $(1+\sqrt5)/2$. In this case the same cutoff, including divergence at equality, follows by integrating the tail estimate of Blanchet and Murthy~\cite[Theorem~1, eq.~(7)]{bm}, which is of order $x^{-\alpha(\alpha-1)}$. The mean wait is finite at $\alpha=7/4$ and infinite at $\alpha=3/2$.
+
+\needspace{11\baselineskip}
+\paragraph{Keeping the service law fixed}
+For a concrete comparison keep $\Pp(S>s)=s^{-7/4}$ for $s\ge1$. Then $\E S=7/3$. With two servers the three rates below give distinct tests even though the service distribution stays the same.
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Arrival rate $\lambda$ & Load $a$ & Decay exponent in \eqref{eq:test} & Mean wait\\
+\midrule
+$3/14$ & $1/2$ & $3/2$ & finite\\
+$3/7$ & $1$ & $21/16$ & finite\\
+$9/14$ & $3/2$ & $3/4$ & infinite\\
+\bottomrule
+\end{tabular}
+\end{center}
+At load one the unscaled integral $\int d(x)\dd x$ diverges even though the waiting mean is finite. For shape $8/5$ at the same load, the exponent in the critical integral drops to $24/25$, and the waiting mean is infinite.
+
+\lead{Formal proof.}The Lean proofs of Theorems~1 and~2 use the regeneration argument of Section~\ref{sec:rate}, the stationary balance inequalities of Section~\ref{sec:stationarycheck} for necessity and the enumeration of pairs in Section~\ref{sec:cdf} for the rational series. For deterministic service Lean uses the root in Section~\ref{sec:root}. The alternative argument with a two-sided Poisson process, the halting problem example and the finite Poisson recursion are supplementary written proofs.
+
+\lead{Use of AI tools.}The research, the programs and a draft of this paper were developed with the assistance of AI models. The main AI contributions to the proof came from GPT-6.3 Astra. The author is responsible for the content.
+
+\begingroup\small
+\renewcommand{\refname}{References}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2.4pt plus .6pt minus .4pt}\setlength{\parskip}{0pt}
+\bibitem{bm} J. Blanchet and K. R. A. Murthy, \doi{10.1007/s11134-015-9451-0}{Tail asymptotics for delay in a half-loaded GI/GI/2 queue with heavy-tailed job sizes}, \emph{Queueing Systems} \textbf{81} (2015), 301--340. \href{https://arxiv.org/abs/1502.04431v1}{arXiv:1502.04431v1}.
+\bibitem{breuer} L. Breuer, \doi{10.1023/A:1025643801208}{Transient and stationary distributions for the GI/G/k queue with Lebesgue-dominated inter-arrival time distribution}, \emph{Queueing Systems} \textbf{45} (2003), 47--57.
+\bibitem{br1} S. L. Brumelle, \doi{10.2307/3212174}{On the relation between customer and time averages in queues}, \emph{J. Appl. Probab.} \textbf{8} (1971), 508--520.
+\bibitem{br2} S. L. Brumelle, \doi{10.1287/opre.19.2.402}{Some inequalities for parallel-server queues}, \emph{Oper. Res.} \textbf{19} (1971), 402--413.
+\bibitem{foss} S. Foss, Some open problems related to stability, \href{https://arxiv.org/abs/0909.0462}{arXiv:0909.0462} (2009).
+\bibitem{fk} S. Foss and D. Korshunov, \doi{10.1287/moor.1120.0539}{On large delays in multi-server queues with heavy tails}, \emph{Math. Oper. Res.} \textbf{37} (2012), 201--218. Theorem numbers refer to \href{https://arxiv.org/abs/1104.3192v2}{arXiv:1104.3192v2}.
+\bibitem{gupta} V. Gupta, M. Harchol-Balter, J. G. Dai and B. Zwart, \doi{10.1007/s11134-009-9133-x}{On the inapproximability of M/G/K: why two moments of job size distribution are not enough}, \emph{Queueing Systems} \textbf{64} (2010), 5--48.
+\bibitem{hen} A. Henriksson, \doi{10.5281/zenodo.25646905}{Exact stationary analysis of the M/G/k queue by a positive series with uniform error bounds}, preprint, December 8, 2026, revised December 26, 2026.
+\bibitem{janssen} A. J. E. M. Janssen and J. S. H. van Leeuwaarden, \doi{10.1111/j.1467-9574.2008.00395.x}{Back to the roots of the M/D/s queue and the works of Erlang, Crommelin and Pollaczek}, \emph{Statist. Neerlandica} \textbf{62} (2008), 299--313. \href{https://www.eurandom.tue.nl/reports/2008/053-report.pdf}{EURANDOM Report 2008-053}.
+\bibitem{kw} J. Kiefer and J. Wolfowitz, \doi{10.1090/S0002-9947-1955-0066587-3}{On the theory of queues with many servers}, \emph{Trans. Amer. Math. Soc.} \textbf{78} (1955), 1--18.
+\bibitem{lp} G. Last and M. Penrose, \doi{10.1017/9781316104477}{\emph{Lectures on the Poisson Process}}, Cambridge University Press, Cambridge, 2017.
+\bibitem{loynes} R. M. Loynes, \doi{10.1017/S0305004100036781}{The stability of a queue with non-independent inter-arrival and service times}, \emph{Proc. Cambridge Philos. Soc.} \textbf{58} (1962), 497--520.
+\bibitem{sw} A. Scheller-Wolf and R. Vesilo, \doi{10.1007/s11134-006-0068-1}{Structural interpretation and derivation of necessary and sufficient conditions for delay moments in FIFO multiserver queues}, \emph{Queueing Systems} \textbf{54} (2006), 221--232.
+\bibitem{wolff} R. W. Wolff, \doi{10.1287/opre.30.2.223}{Poisson arrivals see time averages}, \emph{Oper. Res.} \textbf{30} (1982), 223--231.
+\end{thebibliography}
+\endgroup
+\end{document}

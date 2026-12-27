@@ -1,53 +1,98 @@
-MGkQueue.kw_meas {k : ℕ} : Measurable fun x => MGkQueue.kw x.1 x.2
-'MGkQueue.kw_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
-MGkQueue.state_idle {k : ℕ} (a : MGkQueue.State k) : (↑a).1 = MGkQueue.idle k ↔ a = MGkQueue.initial k
-'MGkQueue.state_idle' depends on axioms: [propext, Classical.choice, Quot.sound]
-MGkQueue.schedule_valid {k : ℕ} (a : MGkQueue.State k) (z : ℝ × ℝ) :
-  MGkQueue.Valid (MGkQueue.kw (↑a).1 z) (MGkQueue.schedule a z)
-'MGkQueue.schedule_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
-MGkQueue.schedule_meas {k : ℕ} : Measurable fun p => MGkQueue.schedule p.1 p.2
-'MGkQueue.schedule_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
-MGkQueue.stationary_series (K : ℕ) (hK : 0 < K) (A : MGkQueue.Data) (hs : A.rate * ∫ (s : ℝ), s ∂A.G < ↑K) :
-  have M := MGkQueue.fcfs (K - 1);
-  have D := A.input;
-  have π := M.stationary D;
-  MGkQueue.Certificate M D ∧
-    (∀ (v : MGkQueue.State (K - 1)),
-        (M.kernel D) v =
-          MeasureTheory.Measure.map (fun z => MGkQueue.nextState v (A.rate * z.1, A.rate * z.2))
-            (A.G.prod (ProbabilityTheory.expMeasure A.rate))) ∧
-      ∫ (v : MGkQueue.State (K - 1)), M.B 0 v ∂π = A.offered ∧
-        (∀ (g : MGkQueue.State (K - 1) → ENNReal),
-            Measurable g →
-              ∫⁻ (v : MGkQueue.State (K - 1)),
-                  ∫⁻ (s : ℝ), ∫⁻ (T : ℝ), ∫⁻ (t : ℝ) in Set.Icc 0 T, g (M.update v (s, t)) ∂MGkQueue.gap ∂D.G ∂π =
-                ∫⁻ (v : MGkQueue.State (K - 1)), g v ∂π) ∧
-          (∀ (ε : ENNReal),
-              0 < ε →
-                ∃ n, M.R D n < ε ∧ ∀ (H : Set (MGkQueue.State (K - 1))), (M.nu D n) H ≤ π H ∧ π H ≤ (M.nu D n) H + ε) ∧
-            (∀ (n : ℕ) (t : ℝ),
-                have H := {p | t < MGkQueue.response A p};
-                ((M.nu D n).prod A.G) H ≤ (π.prod A.G) H ∧ (π.prod A.G) H ≤ ((M.nu D n).prod A.G) H + M.R D n) ∧
-              ∫⁻ (v : MGkQueue.State (K - 1)), MGkQueue.queueLength v ∂π = ENNReal.ofReal A.rate * A.expectedWait π ∧
-                ∫⁻ (v : MGkQueue.State (K - 1)), MGkQueue.population v ∂π =
-                    ENNReal.ofReal A.rate *
-                      ∫⁻ (p : MGkQueue.State (K - 1) × ℝ), ENNReal.ofReal (MGkQueue.response A p) ∂π.prod A.G ∧
-                  ∫⁻ (p : MGkQueue.State (K - 1) × ℝ), ENNReal.ofReal (MGkQueue.response A p) ∂π.prod A.G =
-                      A.expectedWait π + ENNReal.ofReal (∫ (s : ℝ), s ∂A.G) ∧
-                    (MeasureTheory.Integrable (fun s => s ^ 2) A.G →
-                      A.expectedWait π ≠ ⊤ ∧
-                        (∀ (n : ℕ), A.lower (K - 1) n ≤ A.expectedWait π ∧ A.expectedWait π ≤ A.upper (K - 1) n) ∧
-                          Monotone (A.lower (K - 1)) ∧
-                            Antitone (A.upper (K - 1)) ∧
-                              Filter.Tendsto (A.lower (K - 1)) Filter.atTop (nhds (A.expectedWait π)) ∧
-                                Filter.Tendsto (A.upper (K - 1)) Filter.atTop (nhds (A.expectedWait π)))
-'MGkQueue.stationary_series' depends on axioms: [propext, Classical.choice, Quot.sound]
-MGkQueue.moment_identity (K : ℕ) (hK : 0 < K) (A : MGkQueue.Data) (hs : A.offered < ↑K) :
-  have M := MGkQueue.fcfs (K - 1);
-  have π := M.stationary A.input;
-  ENNReal.ofReal (↑K - A.offered) * M.meanWait π + M.meanSpread π = A.input.halfSecond
-'MGkQueue.moment_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
-MGkQueue.one_server_mean (A : MGkQueue.Data) (hs : A.offered < 1) (h₂ : MeasureTheory.Integrable (fun s => s ^ 2) A.G) :
-  A.expectedWait ((MGkQueue.fcfs 0).stationary A.input) =
-    ENNReal.ofReal ((A.rate * ∫ (s : ℝ), s ^ 2 ∂A.G) / (2 * (1 - A.offered)))
-'MGkQueue.one_server_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+WaitingTime.stationary_realization (K : ℕ) (hK : 2 ≤ K) (rate : ℝ) (hp : 0 < rate) (G : MeasureTheory.Measure ℝ)
+  [MeasureTheory.IsProbabilityMeasure G] (hn : ∀ᵐ (s : ℝ) ∂G, 0 ≤ s) (hs : WaitingTime.Stable K rate G) :
+  ∃ Ω x P,
+    MeasureTheory.IsProbabilityMeasure P ∧
+      ∃ before service gap wait, WaitingTime.Stationary K rate G P before service gap wait
+'WaitingTime.stationary_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+WaitingTime.finite_mean_iff.{u} (K : ℕ) (hK : 2 ≤ K) (rate : ℝ) (hp : 0 < rate) (G : MeasureTheory.Measure ℝ)
+  [MeasureTheory.IsProbabilityMeasure G] (hn : ∀ᵐ (s : ℝ) ∂G, 0 ≤ s) (hs : WaitingTime.Stable K rate G) {Ω : Type u}
+  [MeasurableSpace Ω] (P : MeasureTheory.Measure Ω) [MeasureTheory.IsProbabilityMeasure P] (before : ℕ → Ω → Fin K → ℝ)
+  (service gap wait : ℕ → Ω → ℝ) (hq : WaitingTime.Stationary K rate G P before service gap wait) (j : ℕ) :
+  ∫⁻ (ω : Ω), ENNReal.ofReal (wait j ω) ∂P ≠ ⊤ ↔ WaitingTime.integralTest K rate G ≠ ⊤
+'WaitingTime.finite_mean_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+WaitingTime.uniform_tails_and_mean.{u} (K : ℕ) (hK : 2 ≤ K) (rate : ℝ) (hp : 0 < rate) (G : MeasureTheory.Measure ℝ)
+  [MeasureTheory.IsProbabilityMeasure G] (hn : ∀ᵐ (s : ℝ) ∂G, 0 ≤ s) (hs : WaitingTime.Stable K rate G) :
+  ∃ L δ B,
+    Antitone δ ∧
+      Filter.Tendsto δ Filter.atTop (nhds 0) ∧
+        (∀ (n : ℕ), 0 ≤ δ n ∧ δ n ≤ 1) ∧
+          B 0 = 0 ∧
+            (∀ (n : ℕ), B (n + 1) = max (B n) (WaitingTime.stage L rate n)) ∧
+              (∀ (n : ℕ), 0 ≤ B (n + 1) - B n) ∧
+                ∀ {Ω : Type u} [inst : MeasurableSpace Ω] (P : MeasureTheory.Measure Ω)
+                  [MeasureTheory.IsProbabilityMeasure P] (before : ℕ → Ω → Fin K → ℝ) (service gap wait : ℕ → Ω → ℝ),
+                  WaitingTime.Stationary K rate G P before service gap wait →
+                    ∀ (j : ℕ),
+                      (∀ (n : ℕ) (t : ℝ),
+                          0 ≤ t →
+                            0 ≤ L n (rate * t) ∧
+                              L n (rate * t) ≤ P.real {ω | t < wait j ω} ∧
+                                P.real {ω | t < wait j ω} ≤ L n (rate * t) + δ n) ∧
+                        ∫⁻ (ω : Ω), ENNReal.ofReal (wait j ω) ∂P = ∑' (n : ℕ), ENNReal.ofReal (B (n + 1) - B n)
+'WaitingTime.uniform_tails_and_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+WaitingTime.rational_series.{u} :
+  ∃ T M,
+    (∀ (K : ℕ) (g : WaitingTime.Observations) (r t : WaitingTime.Intervals) (i : ℕ), 0 ≤ T K g r t i ∧ 0 ≤ M K g r i) ∧
+      (∀ (r : WaitingTime.Intervals) (i : ℕ),
+          ∃ queries,
+            (∀ z ∈ queries, 0 < z.1 ∧ z.2 ≤ i) ∧
+              ∀ (K : ℕ) (g g' : WaitingTime.Observations) (r' t t' : WaitingTime.Intervals),
+                (∀ j ≤ i, r j = r' j) →
+                  (∀ j ≤ i, t j = t' j) →
+                    (∀ (x : ℚ) (p : ℕ), (x, p) ∈ queries → g x p = g' x p) →
+                      ∀ n ≤ i, T K g r t n = T K g' r' t' n ∧ M K g r n = M K g' r' n) ∧
+        ∀ (K : ℕ),
+          2 ≤ K →
+            ∀ (rate : ℝ),
+              0 < rate →
+                ∀ (G : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure G],
+                  (∀ᵐ (s : ℝ) ∂G, 0 ≤ s) →
+                    WaitingTime.Stable K rate G →
+                      ∀ (g : WaitingTime.Observations) (r : WaitingTime.Intervals),
+                        WaitingTime.CDFData g G →
+                          WaitingTime.Encloses r rate →
+                            ∀ {Ω : Type u} [inst : MeasurableSpace Ω] (P : MeasureTheory.Measure Ω)
+                              [MeasureTheory.IsProbabilityMeasure P] (before : ℕ → Ω → Fin K → ℝ)
+                              (service gap wait : ℕ → Ω → ℝ),
+                              WaitingTime.Stationary K rate G P before service gap wait →
+                                ∀ (j : ℕ),
+                                  (∀ (t : ℝ),
+                                      0 ≤ t →
+                                        ∀ (b : WaitingTime.Intervals),
+                                          WaitingTime.Encloses b t →
+                                            P {ω | t < wait j ω} = ∑' (i : ℕ), ENNReal.ofReal ↑(T K g r b i)) ∧
+                                    ∫⁻ (ω : Ω), ENNReal.ofReal (wait j ω) ∂P = ∑' (i : ℕ), ENNReal.ofReal ↑(M K g r i)
+'WaitingTime.rational_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+WaitingTime.uniform_table.{u} :
+  ∃ table,
+    ∀ (K : ℕ),
+      2 ≤ K →
+        ∀ (rate : ℝ),
+          0 < rate →
+            ∀ (G : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure G],
+              (∀ᵐ (s : ℝ) ∂G, 0 ≤ s) →
+                WaitingTime.Stable K rate G →
+                  ∀ (g : WaitingTime.Observations) (r m : WaitingTime.Intervals),
+                    WaitingTime.CDFData g G →
+                      WaitingTime.Encloses r rate →
+                        WaitingTime.Encloses m (∫ (s : ℝ), s ∂G) →
+                          ∀ (ε : ℚ),
+                            0 < ε →
+                              have E := table K g r m ε;
+                              ∀ {Ω : Type u} [inst : MeasurableSpace Ω] (P : MeasureTheory.Measure Ω)
+                                [MeasureTheory.IsProbabilityMeasure P] (before : ℕ → Ω → Fin K → ℝ)
+                                (service gap wait : ℕ → Ω → ℝ),
+                                WaitingTime.Stationary K rate G P before service gap wait →
+                                  ∀ (j : ℕ) (t : ℝ),
+                                    0 ≤ t →
+                                      have U := WaitingTime.envelopeValue E.1 E.2 t;
+                                      P.real {ω | t < wait j ω} ≤ U ∧ U < P.real {ω | t < wait j ω} + ↑ε
+'WaitingTime.uniform_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+WaitingTime.deterministic_two_servers.{u} {Ω : Type u} [MeasurableSpace Ω] (P : MeasureTheory.Measure Ω)
+  [MeasureTheory.IsProbabilityMeasure P] (before : ℕ → Ω → Fin 2 → ℝ) (service gap wait : ℕ → Ω → ℝ)
+  (hq : WaitingTime.Stationary 2 1 (MeasureTheory.Measure.dirac (1 / 2)) P before service gap wait) (j : ℕ) :
+  96544499517824e-15 < P.real {ω | 0 < wait j ω} ∧
+    P.real {ω | 0 < wait j ω} < 96544499517825e-15 ∧
+      ENNReal.ofReal 18970333654783e-15 < ∫⁻ (ω : Ω), ENNReal.ofReal (wait j ω) ∂P ∧
+        ∫⁻ (ω : Ω), ENNReal.ofReal (wait j ω) ∂P < ENNReal.ofReal 18970333654784e-15
+'WaitingTime.deterministic_two_servers' depends on axioms: [propext, Classical.choice, Quot.sound]
